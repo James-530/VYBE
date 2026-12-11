@@ -1,0 +1,13 @@
+{
+  "appId": "com.james530.musicapp",
+  "appName": "VYBE",
+  "webDir": "dist",
+  "plugins": {
+    "AudioPicker": {
+      "classpath": "com.james530.musicapp.plugins.AudioPickerPlugin"
+    },
+    "MediaSession": {
+      "classpath": "com.james530.musicapp.plugins.MediaSessionPlugin"
+    }
+  }
+}

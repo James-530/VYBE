@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* VYBE color palette — one place to tune the whole app's look */
+@theme {
+  --color-night: #0b0d12; /* page background */
+  --color-panel: #151823; /* cards, nav bar */
+  --color-panel2: #1e2332; /* raised surfaces */
+  --color-edge: #262b3a; /* borders */
+  --color-mute: #9aa0b5; /* secondary text */
+  --color-bright: #f2f4fa; /* primary text */
+  --color-glow: #a78bfa; /* accent */
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-night);
+  color: var(--color-mute);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Android safe areas (status bar / system nav) — needs viewport-fit=cover in index.html */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Content clears the bottom nav (~64px) plus reserved space for the future mini-player (~64px) plus a gap */
+.pb-shell {
+  padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+}
+
+/* Hide scrollbars on horizontal album rows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
