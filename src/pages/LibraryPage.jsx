@@ -1,10 +1,13 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
-import { listTracks, deleteTrack as dbDeleteTrack, addTrack as dbAddTrack } from '../lib/db.js'
-import { formatDuration, trackFromMediaStore } from '../lib/metadata.js'
+import ArtistListPage from './ArtistListPage.jsx'
+import AlbumListPage from './AlbumListPage.jsx'
+import { listTracks, deleteTrack as dbDeleteTrack, addTrack as dbAddTrack, updateTracks, isDuplicate } from '../lib/db.js'
+import { formatDuration, trackFromMediaStore, correctTracks } from '../lib/metadata.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
 import { discoverAudioFiles } from '../plugins/AudioPicker.js'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
+import { SORT_OPTIONS, sortTracks, filterTracks } from '../lib/library.js'
 
 // Three-dot ellipsis icon (filled)
 const EllipsisIcon = () => (
@@ -12,6 +15,20 @@ const EllipsisIcon = () => (
     <circle cx="5" cy="12" r="2" />
     <circle cx="12" cy="12" r="2" />
     <circle cx="19" cy="12" r="2" />
+  </svg>
+)
+
+// Sort icon (Lucide arrow-down-up)
+const ArrowUpDownIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+    <path strokeLinecap="round" strokeLinejoin="round" d="m3 16 4 4 4-4M7 20V4m14 4-4-4-4 4M17 4v16" />
+  </svg>
+)
+
+// Checkmark icon for active sort option
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+    <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
 
@@ -51,6 +68,7 @@ function waitForNativePlatform(timeoutMs = 3000) {
 }
 
 function LibraryPage() {
+  const [activeTab, setActiveTab] = useState('songs')
   const [tracks, setTracks] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [storageError, setStorageError] = useState(false)
@@ -66,6 +84,11 @@ function LibraryPage() {
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
   const buttonRefs = useRef(new Map())
   const menuRef = useRef(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortId, setSortId] = useState('recent')
+  const [openSortMenu, setOpenSortMenu] = useState(false)
+  const sortButtonRef = useRef(null)
+  const sortMenuRef = useRef(null)
 
   // Close menu when clicking outside (but not on the menu itself)
   const handleClickOutside = useCallback((e) => {
@@ -83,6 +106,18 @@ function LibraryPage() {
     }
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [openMenuTrackId, handleClickOutside])
+
+  // Close the sort menu when clicking outside it or its button
+  useEffect(() => {
+    if (!openSortMenu) return
+    const onDown = (e) => {
+      if (sortMenuRef.current?.contains(e.target)) return
+      if (sortButtonRef.current?.contains(e.target)) return
+      setOpenSortMenu(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [openSortMenu])
 
   const handleAddToPlaylist = async (playlist) => {
     if (!trackToAdd || !playlist) return
@@ -108,7 +143,24 @@ function LibraryPage() {
 
   useEffect(() => {
     listTracks()
-      .then(setTracks)
+      .then(async (loadedTracks) => {
+        // Metadata cleanup for existing tracks: fills missing artists
+        // from "Artist - Title" titles, cleans promo suffixes.
+        // Metadata only — ids, blobs and playlist references untouched.
+        const corrected = correctTracks(loadedTracks).filter(Boolean)
+        if (corrected.length > 0) {
+          try {
+            await updateTracks(corrected)
+            const fixedIds = new Set(corrected.map((t) => t.id))
+            setTracks(loadedTracks.map((t) => (fixedIds.has(t.id) ? corrected.find((c) => c.id === t.id) : t)))
+          } catch (e) {
+            console.error('VYBE: metadata correction failed', e)
+            setTracks(loadedTracks)
+          }
+        } else {
+          setTracks(loadedTracks)
+        }
+      })
       .catch(() => setStorageError(true))
       .finally(() => setLoaded(true))
   }, [])
@@ -140,14 +192,14 @@ function LibraryPage() {
         }
 
         const existing = await listTracks()
-        const known = new Set(existing.map(t => `${t.sourceName}:${t.size}`))
         let added = 0
         console.log('[VYBE] Processing', result.files.length, 'files')
         for (const item of result.files) {
           const track = trackFromMediaStore(item)
-          if (known.has(`${track.sourceName}:${track.size}`)) continue
+          if (isDuplicate(track, existing)) continue
           try {
             await dbAddTrack(track)
+            existing.push(track)
             added++
           } catch (error) {
             console.error('[VYBE] failed to store discovered track', track.sourceName, error)
@@ -173,9 +225,29 @@ function LibraryPage() {
 
   const hasTracks = tracks.length > 0
 
+  const visibleTracks = sortTracks(filterTracks(tracks, searchQuery), sortId)
+
   return (
     <>
       <Header title="Library" subtitle="Everything on your device" />
+
+      {/* Sub-tab navigation */}
+      <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
+        {['songs', 'artists', 'albums'].map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setActiveTab(tab)}
+            className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${
+              activeTab === tab
+                ? 'bg-glow text-night'
+                : 'text-mute hover:text-bright hover:bg-panel'
+            }`}
+          >
+            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+          </button>
+        ))}
+      </div>
 
       {storageError && (
         <p className="px-4 pb-4 text-sm text-mute">Storage not available on this device.</p>
@@ -190,9 +262,43 @@ function LibraryPage() {
         </div>
       )}
 
-      {hasTracks && (
+      {activeTab === 'songs' && hasTracks && (
         <div className="px-4 min-w-0 overflow-x-hidden">
           {status && <p className="mb-4 text-sm text-mute min-w-0">{status}</p>}
+
+          {/* Search and sort controls */}
+          <div className="mb-4 flex items-center gap-2">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search title, artist, album"
+              aria-label="Search library"
+              className="min-w-0 flex-1 rounded-lg border border-edge bg-panel2 px-3 py-2 text-sm text-bright placeholder:text-mute focus:outline-none focus:ring-2 focus:ring-glow"
+            />
+            <button
+              type="button"
+              ref={sortButtonRef}
+              onClick={(e) => {
+                e.stopPropagation()
+                const rect = e.currentTarget.getBoundingClientRect()
+                // Menu is 192px wide (w-48); keep it on screen, aligned to button's right edge
+                const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
+                setMenuPosition({ left, top: rect.bottom + 8 })
+                setOpenMenuTrackId(null)
+                setOpenSortMenu(!openSortMenu)
+              }}
+              className={`flex-none rounded-lg border border-edge p-2 focus:outline-none focus:ring-2 focus:ring-glow ${openSortMenu ? 'text-glow' : 'text-mute hover:text-bright'}`}
+              aria-label="Sort songs"
+              aria-expanded={openSortMenu}
+            >
+              <ArrowUpDownIcon />
+            </button>
+          </div>
+
+          {visibleTracks.length === 0 && (
+            <p className="mb-4 text-center text-sm text-mute">No songs match your search.</p>
+          )}
 
           {/* Confirmation snackbar */}
           {showAddConfirm && (
@@ -234,7 +340,7 @@ function LibraryPage() {
 
           {/* Track list with ellipsis menu */}
           <ul className="space-y-3 min-w-0">
-            {tracks.map((track, index) => {
+            {visibleTracks.map((track, index) => {
               const playingThis = queue[currentIndex]?.id === track.id
               const isMenuOpen = openMenuTrackId === track.id
 
@@ -242,7 +348,7 @@ function LibraryPage() {
                 <li key={track.id} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden">
                   <button
                     type="button"
-                    onClick={() => playTracks(tracks, index)}
+                    onClick={() => playTracks(visibleTracks, index)}
                     className="flex-1 flex items-center gap-3 text-left min-w-0"
                   >
                     <div className="flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
@@ -269,6 +375,7 @@ function LibraryPage() {
                       const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
                       setMenuPosition({ left, top: rect.bottom + 8 })
                       setOpenMenuTrackId(isMenuOpen ? null : track.id)
+                      setOpenSortMenu(false)
                     }}
                     className="flex-none rounded-full p-2 text-mute hover:bg-edge focus:outline-none focus:ring-2 focus:ring-glow"
                     aria-label="More options"
@@ -296,7 +403,7 @@ function LibraryPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const track = tracks.find(t => t.id === openMenuTrackId)
+                      const track = visibleTracks.find(t => t.id === openMenuTrackId)
                       if (track) {
                         setTrackToAdd(track)
                         setShowPlaylistPicker(true)
@@ -314,7 +421,7 @@ function LibraryPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const track = tracks.find(t => t.id === openMenuTrackId)
+                      const track = visibleTracks.find(t => t.id === openMenuTrackId)
                       if (track) {
                         setTrackToDeleteMenu(track)
                         setShowDeleteMenuConfirm(true)
@@ -326,6 +433,38 @@ function LibraryPage() {
                     <TrashIcon />
                     <span className="truncate block">Delete</span>
                   </button>
+                </div>
+              )
+            })()
+          )}
+
+          {/* Sort options dropdown (outside card - fixed position) */}
+          {openSortMenu && (
+            (() => {
+              const { left, top } = menuPosition
+              const menuHeight = 240 // approx height of 6 options with padding
+              const openUpwards = top + menuHeight > window.innerHeight
+              const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
+              return (
+                <div
+                  ref={sortMenuRef}
+                  className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                  style={{ left, top: dropdownTop }}
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setSortId(opt.id)
+                        setOpenSortMenu(false)
+                      }}
+                      className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-panel flex items-center justify-between gap-2 ${sortId === opt.id ? 'text-glow' : 'text-bright'}`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {sortId === opt.id && <CheckIcon aria-hidden="true" />}
+                    </button>
+                  ))}
                 </div>
               )
             })()
@@ -375,6 +514,14 @@ function LibraryPage() {
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === 'artists' && (
+        <ArtistListPage tracks={tracks} loaded={loaded} storageError={storageError} />
+      )}
+
+      {activeTab === 'albums' && (
+        <AlbumListPage tracks={tracks} loaded={loaded} storageError={storageError} />
       )}
     </>
   )
