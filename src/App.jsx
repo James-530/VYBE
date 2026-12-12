@@ -9,6 +9,7 @@ import SettingsPage from './pages/SettingsPage.jsx'
 import NowPlayingPage from './pages/NowPlayingPage.jsx'
 import { PlayerProvider } from './lib/PlayerContext.jsx'
 import { PlaylistsProvider } from './lib/usePlaylists.jsx'
+import { FavoritesProvider } from './lib/useFavorites.jsx'
 
 const PAGES = {
   home: HomePage,
@@ -39,31 +40,34 @@ function App() {
       <PlayerProvider>
         {/* PlaylistsProvider shares loaded state across pages */}
         <PlaylistsProvider>
-          {showNowPlaying ? (
-            <NowPlayingPage onBack={goBack} />
-          ) : isDetailView ? (
-            <>
-              <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-                <PlaylistDetailPage
-                  playlistId={selectedPlaylistId}
-                  onBack={goBackToPlaylists}
-                />
-              </main>
-              <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
-              <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
-            </>
-          ) : (
-            <>
-              {/* flex-1 min-h-0: page scrolls independently, header/nav stay put */}
-              <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-                <Page onPlaylistTap={(id) => setSelectedPlaylistId(id)} />
-              </main>
+          {/* FavoritesProvider shares favorite ids across pages */}
+          <FavoritesProvider>
+            {showNowPlaying ? (
+              <NowPlayingPage onBack={goBack} />
+            ) : isDetailView ? (
+              <>
+                <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+                  <PlaylistDetailPage
+                    playlistId={selectedPlaylistId}
+                    onBack={goBackToPlaylists}
+                  />
+                </main>
+                <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
+                <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
+              </>
+            ) : (
+              <>
+                {/* flex-1 min-h-0: page scrolls independently, header/nav stay put */}
+                <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+                  <Page onPlaylistTap={(id) => setSelectedPlaylistId(id)} />
+                </main>
 
-              {/* Space for the mini-player sits inside pb-shell padding */}
-              <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
-              <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
-            </>
-          )}
+                {/* Space for the mini-player sits inside pb-shell padding */}
+                <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
+                <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
+              </>
+            )}
+          </FavoritesProvider>
         </PlaylistsProvider>
       </PlayerProvider>
     </div>
