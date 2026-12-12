@@ -41,15 +41,10 @@ export function PlayerProvider({ children }) {
     setCurrentTime(0)
     setDuration(track?.duration ?? null)
 
-    // Diagnostic: track has Blob?
-    console.log('VYBE loadAndPlay: track has blob:', !!track?.blob, 'sourceUri:', !!track?.sourceUri)
-
     if (!track?.blob) {
       if (track?.sourceUri) {
-        console.log('VYBE loadAndPlay: attempting readAudioUri for:', track.sourceUri)
         try {
           const blob = await readAudioUri(track.sourceUri)
-          console.log('VYBE loadAndPlay: readAudioUri succeeded, blob size:', blob.size, 'type:', blob.type)
           await playBlob(blob)
         } catch (error) {
           console.error('VYBE play: failed to read MediaStore URI', track.sourceUri, error)
@@ -90,11 +85,8 @@ export function PlayerProvider({ children }) {
     urlRef.current = url
 
     const audio = audioRef.current
-    console.log('VYBE playBlob: assigning audio.src')
     audio.src = url
-    console.log('VYBE playBlob: src assigned, calling audio.play()')
     audio.play().then(() => {
-      console.log('VYBE playBlob: audio.play() resolved successfully')
     }).catch((error) => {
       console.error('VYBE playBlob: audio.play() rejected:', error.name, error.message)
       if (error?.name !== 'AbortError') {
