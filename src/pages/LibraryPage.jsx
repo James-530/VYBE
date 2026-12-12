@@ -95,7 +95,7 @@ function LibraryPage() {
   const [showDeleteMenuConfirm, setShowDeleteMenuConfirm] = useState(false)
   const [trackToDeleteMenu, setTrackToDeleteMenu] = useState(null)
   const { playlists, addTrack } = usePlaylistsContext()
-  const { isFavorite, toggleFavorite } = useFavoritesContext()
+  const { favoriteIds, isFavorite, toggleFavorite } = useFavoritesContext()
   const [openMenuTrackId, setOpenMenuTrackId] = useState(null)
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
   const buttonRefs = useRef(new Map())
@@ -241,6 +241,8 @@ function LibraryPage() {
 
   const hasTracks = tracks.length > 0
 
+  const favoriteTracks = tracks.filter((t) => favoriteIds.has(t.id))
+
   const visibleTracks = sortTracks(filterTracks(tracks, searchQuery), sortId)
 
   return (
@@ -249,7 +251,7 @@ function LibraryPage() {
 
       {/* Sub-tab navigation */}
       <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
-        {['songs', 'artists', 'albums'].map((tab) => (
+        {['songs', 'artists', 'albums', 'favorites'].map((tab) => (
           <button
             key={tab}
             type="button"
@@ -267,6 +269,44 @@ function LibraryPage() {
 
       {storageError && (
         <p className="px-4 pb-4 text-sm text-mute">Storage not available on this device.</p>
+      )}
+
+      {/* Confirmation snackbar */}
+      {showAddConfirm && (
+        <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm">
+          Track added to playlist!
+        </div>
+      )}
+
+      {/* Delete confirmation popup */}
+      {showDeleteMenuConfirm && trackToDeleteMenu && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+          <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+            <p className="mb-4 text-sm text-bright">
+              Delete "{trackToDeleteMenu.title}"?
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDeleteMenuConfirm(false)
+                  setTrackToDeleteMenu(null)
+                  setOpenMenuTrackId(null)
+                }}
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteMenuTrack}
+                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-semibold"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {loaded && !storageError && !hasTracks && (
@@ -314,44 +354,6 @@ function LibraryPage() {
 
           {visibleTracks.length === 0 && (
             <p className="mb-4 text-center text-sm text-mute">No songs match your search.</p>
-          )}
-
-          {/* Confirmation snackbar */}
-          {showAddConfirm && (
-            <div className="mb-4 w-full max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm">
-              Track added to playlist!
-            </div>
-          )}
-
-          {/* Delete confirmation popup */}
-          {showDeleteMenuConfirm && trackToDeleteMenu && (
-            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
-              <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
-                <p className="mb-4 text-sm text-bright">
-                  Delete "{trackToDeleteMenu.title}"?
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDeleteMenuConfirm(false)
-                      setTrackToDeleteMenu(null)
-                      setOpenMenuTrackId(null)
-                    }}
-                    className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={confirmDeleteMenuTrack}
-                    className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-semibold"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            </div>
           )}
 
           {/* Track list with ellipsis menu */}
@@ -544,6 +546,146 @@ function LibraryPage() {
                 </div>
               </div>
             </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'favorites' && loaded && (
+        <div className="px-4 min-w-0 overflow-x-hidden">
+          {favoriteTracks.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 px-4 pt-16">
+              <p className="text-lg font-semibold text-bright">No favorites yet</p>
+              <p className="text-center text-sm text-mute">
+                Tap the three-dot menu on any song to add it here.
+              </p>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => playTracks(favoriteTracks, 0)}
+                className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-semibold text-night transition-all"
+              >
+                <div className="h-5 w-5">
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-full w-full">
+                    <polygon points="6,4 6,20 16,12 6,4" />
+                  </svg>
+                </div>
+                Play all
+              </button>
+
+              <ul className="space-y-3 min-w-0">
+                {favoriteTracks.map((track, index) => {
+                  const playingThis = queue[currentIndex]?.id === track.id
+                  const isMenuOpen = openMenuTrackId === track.id
+
+                  return (
+                    <li key={track.id} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden">
+                      <button
+                        type="button"
+                        onClick={() => playTracks(favoriteTracks, index)}
+                        className="flex-1 flex items-center gap-3 text-left min-w-0"
+                      >
+                        <div className="flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
+                        <div className="min-w-0 flex-1">
+                          <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow' : 'text-bright'}`}>
+                            {track.title}
+                          </p>
+                          <p className="truncate text-xs text-mute">
+                            {track.artist} · {track.album}
+                          </p>
+                        </div>
+                        <span className="flex-none text-xs text-mute">{formatDuration(track.duration)}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        ref={(el) => {
+                          buttonRefs.current.set(track.id, el)
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          const rect = e.currentTarget.getBoundingClientRect()
+                          const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
+                          setMenuPosition({ left, top: rect.bottom + 8 })
+                          setOpenMenuTrackId(isMenuOpen ? null : track.id)
+                          setOpenSortMenu(false)
+                        }}
+                        className="flex-none rounded-full p-2 text-mute hover:bg-edge focus:outline-none focus:ring-2 focus:ring-glow"
+                        aria-label="More options"
+                      >
+                        <EllipsisIcon />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {/* Track options dropdown (outside card - fixed position) */}
+              {openMenuTrackId !== null && (
+                (() => {
+                  const { left, top } = menuPosition
+                  const menuHeight = 168 // approx height of menu with padding (3 items)
+                  const openUpwards = top + menuHeight > window.innerHeight
+                  const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
+                  return (
+                    <div
+                      ref={menuRef}
+                      className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                      style={{ left, top: dropdownTop }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const track = favoriteTracks.find(t => t.id === openMenuTrackId)
+                          if (track) {
+                            setTrackToAdd(track)
+                            setShowPlaylistPicker(true)
+                          }
+                          setOpenMenuTrackId(null)
+                        }}
+                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
+                        </svg>
+                        <span className="truncate block">Add to playlist</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const track = favoriteTracks.find(t => t.id === openMenuTrackId)
+                          if (track) {
+                            toggleFavorite(track)
+                          }
+                          setOpenMenuTrackId(null)
+                        }}
+                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                      >
+                        <HeartFilledIcon />
+                        <span className="truncate block">Remove from favorites</span>
+                      </button>
+                      <hr className="border-edge/30 my-1" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const track = favoriteTracks.find(t => t.id === openMenuTrackId)
+                          if (track) {
+                            setTrackToDeleteMenu(track)
+                            setShowDeleteMenuConfirm(true)
+                          }
+                          setOpenMenuTrackId(null)
+                        }}
+                        className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
+                      >
+                        <TrashIcon />
+                        <span className="truncate block">Delete</span>
+                      </button>
+                    </div>
+                  )
+                })()
+              )}
+            </>
           )}
         </div>
       )}
