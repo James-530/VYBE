@@ -1,12 +1,28 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
+import { useFavoritesContext } from '../lib/useFavorites.jsx'
 import { listTracks } from '../lib/db.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
 import { formatDuration } from '../lib/metadata.js'
 
+// Heart icon for favorites (outlined = not favorited)
+const HeartIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+)
+
+// Heart icon for favorites (filled = favorited)
+const HeartFilledIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+)
+
 function PlaylistDetailPage({ playlistId, onBack }) {
   const { removeTrack, playlists, loaded } = usePlaylistsContext()
+  const { isFavorite, toggleFavorite } = useFavoritesContext()
   const { playTracks, queue, currentIndex } = usePlayer()
   const [tracks, setTracks] = useState([])
   const [loadingTracks, setLoadingTracks] = useState(false)
@@ -211,7 +227,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                       {track.title}
                     </p>
                     <p className="truncate text-xs text-mute">
-                      {track.artist || 'Unknown Artist'}
+                      {track.artist || 'Unsorted'}
                       {track.artist && ' • '}
                       {formatDuration(track.duration)}
                     </p>
@@ -248,7 +264,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
       {openMenuTrackId !== null && (
         (() => {
           const { left, top } = menuPosition
-          const menuHeight = 56
+          const menuHeight = 104 // two items
           const openUpwards = top + menuHeight > window.innerHeight
           const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
           const track = tracks.find((t) => t.id === openMenuTrackId)
@@ -259,6 +275,17 @@ function PlaylistDetailPage({ playlistId, onBack }) {
               className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
               style={{ left, top: dropdownTop }}
             >
+              <button
+                type="button"
+                onClick={() => {
+                  toggleFavorite(track)
+                  setOpenMenuTrackId(null)
+                }}
+                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-bright hover:bg-edge"
+              >
+                {isFavorite(track.id) ? <HeartFilledIcon /> : <HeartIcon />}
+                {isFavorite(track.id) ? 'Remove from favorites' : 'Add to favorites'}
+              </button>
               <button
                 type="button"
                 onClick={() => {
