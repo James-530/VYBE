@@ -16,10 +16,10 @@ const HeartFilledIcon = () => (
   </svg>
 )
 
-function NowPlayingPage({ onBack }) {
+function NowPlayingPage({ onBack, source }) {
   const { queue, currentIndex, isPlaying, currentTime, duration, togglePlay, next, previous, seek } = usePlayer()
   const { isFavorite, toggleFavorite } = useFavoritesContext()
-  const track = queue[currentIndex]
+  const track = source || queue[currentIndex]
 
   if (!track) {
     return (
@@ -43,7 +43,7 @@ function NowPlayingPage({ onBack }) {
           aria-label="Back"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.41 7L8.83 1l-1.42 1.42L12.57 7 7.17 12.43 5.75 11 6.17 11.58 11.58 6.17 12.17 6.58z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
           </svg>
         </button>
         <span className="text-sm text-mute">Now Playing</span>
@@ -67,7 +67,7 @@ function NowPlayingPage({ onBack }) {
           <h2 className="mb-1 truncate text-2xl font-bold text-bright">
             {track.title || 'Unknown Track'}
           </h2>
-          <p className="mt-1 text-sm text-mute">{track.artist || 'Unsorted'}</p>
+          <p className="mt-1 text-sm text-mute">{track.artist || 'Unknown Artist'}</p>
         </div>
 
         {/* Controls */}

@@ -165,8 +165,7 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     if (currentIndex >= 0 && queue[currentIndex]) {
       const track = queue[currentIndex]
-      const trackId = track.id || `${track.title}-${track.artist}`
-      addTrackToHistory(trackId, track.title, track.artist, Date.now())
+      addTrackToHistory(track)
         .catch((err) => console.error('VYBE: failed to track history', err))
     }
   }, [currentIndex, queue])

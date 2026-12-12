@@ -114,7 +114,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
           aria-label="Back"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
           </svg>
         </button>
         {!loaded ? (
@@ -142,7 +142,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
           aria-label="Back"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
           </svg>
         </button>
         <div className="flex flex-col items-center gap-4 pt-8">
@@ -168,11 +168,11 @@ function PlaylistDetailPage({ playlistId, onBack }) {
         aria-label="Back"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
         </svg>
       </button>
 
-      <div className="mb-3 px-3">
+      <div className="mt-4 mb-3 px-3">
         <h1 className="text-xl font-semibold text-bright">{playlist.name}</h1>
         <p className="text-sm text-mute">
           {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
@@ -227,7 +227,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                       {track.title}
                     </p>
                     <p className="truncate text-xs text-mute">
-                      {track.artist || 'Unsorted'}
+                      {track.artist || 'Unknown Artist'}
                       {track.artist && ' • '}
                       {formatDuration(track.duration)}
                     </p>
