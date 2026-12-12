@@ -22,6 +22,19 @@ export function sortTracks(tracks, sortId) {
   return [...tracks].sort(comparatorFor(sortId))
 }
 
+// Tracks matching the query in title, artist, or album, case-insensitive.
+// Empty/whitespace query returns the input list unchanged.
+export function filterTracks(tracks, query) {
+  const q = (query || '').trim().toLowerCase()
+  if (!q) return tracks
+  return tracks.filter(
+    (t) =>
+      String(t.title || '').toLowerCase().includes(q) ||
+      String(t.artist || '').toLowerCase().includes(q) ||
+      String(t.album || '').toLowerCase().includes(q)
+  )
+}
+
 function comparatorFor(sortId) {
   switch (sortId) {
     case 'title-asc': return byString((t) => t.title, (t) => t.artist)

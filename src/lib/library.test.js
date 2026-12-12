@@ -1,4 +1,4 @@
-import { SORT_OPTIONS, sortTracks } from './library.js'
+import { SORT_OPTIONS, sortTracks, filterTracks } from './library.js'
 
 const t = (id, title, artist, album, duration, addedAt) => ({ id, title, artist, album, duration, addedAt })
 
@@ -30,3 +30,13 @@ sortTracks(copy, 'title-asc')
 if (ids(copy) !== '1,2,3') throw new Error('input mutated')
 
 console.log('library.test.js: all assertions passed')
+
+if (filterTracks(base, '').length !== 3) throw new Error('filter empty query')
+if (filterTracks(base, '   ').length !== 3) throw new Error('filter whitespace query')
+if (ids(filterTracks(base, 'BETA')) !== '1') throw new Error('filter title, case-insensitive')
+if (ids(filterTracks(base, 'bravo')) !== '3') throw new Error('filter artist')
+if (ids(filterTracks(base, 'b1')) !== '2') throw new Error('filter album')
+if (ids(filterTracks(base, 'et')) !== '1') throw new Error('filter substring')
+if (filterTracks(base, 'zzz').length !== 0) throw new Error('filter no match')
+
+console.log('library.test.js: filter assertions passed')
