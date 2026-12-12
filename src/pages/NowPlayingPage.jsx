@@ -1,8 +1,24 @@
 import { usePlayer } from '../lib/PlayerContext.jsx'
+import { useFavoritesContext } from '../lib/useFavorites.jsx'
 import { formatDuration } from '../lib/metadata.js'
+
+// Heart icon for favorites (outlined = not favorited)
+const HeartIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+)
+
+// Heart icon for favorites (filled = favorited)
+const HeartFilledIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+)
 
 function NowPlayingPage({ onBack }) {
   const { queue, currentIndex, isPlaying, currentTime, duration, togglePlay, next, previous, seek } = usePlayer()
+  const { isFavorite, toggleFavorite } = useFavoritesContext()
   const track = queue[currentIndex]
 
   if (!track) {
@@ -31,7 +47,15 @@ function NowPlayingPage({ onBack }) {
           </svg>
         </button>
         <span className="text-sm text-mute">Now Playing</span>
-        <span className="h-5 w-5" />
+        <button
+          type="button"
+          onClick={() => toggleFavorite(track)}
+          className={`rounded-full p-2 hover:bg-edge focus-visible:ring-2 focus-visible:ring-glow ${isFavorite(track.id) ? 'text-glow' : 'text-bright'}`}
+          aria-label={isFavorite(track.id) ? 'Remove from favorites' : 'Add to favorites'}
+          aria-pressed={isFavorite(track.id)}
+        >
+          {isFavorite(track.id) ? <HeartFilledIcon /> : <HeartIcon />}
+        </button>
       </header>
 
       {/* Album artwork */}
@@ -43,7 +67,7 @@ function NowPlayingPage({ onBack }) {
           <h2 className="mb-1 truncate text-2xl font-bold text-bright">
             {track.title || 'Unknown Track'}
           </h2>
-          <p className="mt-1 text-sm text-mute">{track.artist || 'Unknown Artist'}</p>
+          <p className="mt-1 text-sm text-mute">{track.artist || 'Unsorted'}</p>
         </div>
 
         {/* Controls */}
