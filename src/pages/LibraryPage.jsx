@@ -7,6 +7,7 @@ import { formatDuration, trackFromMediaStore, correctTracks } from '../lib/metad
 import { usePlayer } from '../lib/PlayerContext.jsx'
 import { discoverAudioFiles } from '../plugins/AudioPicker.js'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
+import { useFavoritesContext } from '../lib/useFavorites.jsx'
 import { SORT_OPTIONS, sortTracks, filterTracks } from '../lib/library.js'
 
 // Three-dot ellipsis icon (filled)
@@ -36,6 +37,20 @@ const CheckIcon = () => (
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
     <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </svg>
+)
+
+// Heart icon for favorites (outlined = not favorited)
+const HeartIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+)
+
+// Heart icon for favorites (filled = favorited)
+const HeartFilledIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
   </svg>
 )
 
@@ -80,6 +95,7 @@ function LibraryPage() {
   const [showDeleteMenuConfirm, setShowDeleteMenuConfirm] = useState(false)
   const [trackToDeleteMenu, setTrackToDeleteMenu] = useState(null)
   const { playlists, addTrack } = usePlaylistsContext()
+  const { isFavorite, toggleFavorite } = useFavoritesContext()
   const [openMenuTrackId, setOpenMenuTrackId] = useState(null)
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
   const buttonRefs = useRef(new Map())
@@ -391,7 +407,7 @@ function LibraryPage() {
           {openMenuTrackId !== null && (
             (() => {
               const { left, top } = menuPosition
-              const menuHeight = 120 // approx height of menu with padding
+              const menuHeight = 168 // approx height of menu with padding (3 items)
               const openUpwards = top + menuHeight > window.innerHeight
               const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
               return (
@@ -416,6 +432,22 @@ function LibraryPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
                     </svg>
                     <span className="truncate block">Add to playlist</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const track = visibleTracks.find(t => t.id === openMenuTrackId)
+                      if (track) {
+                        toggleFavorite(track)
+                      }
+                      setOpenMenuTrackId(null)
+                    }}
+                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                  >
+                    {isFavorite(openMenuTrackId) ? <HeartFilledIcon /> : <HeartIcon />}
+                    <span className="truncate block">
+                      {isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
+                    </span>
                   </button>
                   <hr className="border-edge/30 my-1" />
                   <button
