@@ -428,12 +428,12 @@ function LibraryPage() {
                       }
                       setOpenMenuTrackId(null)
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
                     </svg>
-                    <span className="truncate block">Add to playlist</span>
+                    <span className="whitespace-nowrap block">Add to playlist</span>
                   </button>
                   <button
                     type="button"
@@ -444,10 +444,10 @@ function LibraryPage() {
                       }
                       setOpenMenuTrackId(null)
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
                   >
                     {isFavorite(openMenuTrackId) ? <HeartFilledIcon /> : <HeartIcon />}
-                    <span className="truncate block">
+                    <span className="whitespace-nowrap block">
                       {isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
                     </span>
                   </button>
@@ -462,10 +462,10 @@ function LibraryPage() {
                       }
                       setOpenMenuTrackId(null)
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
+                    className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
                   >
-                    <TrashIcon />
-                    <span className="truncate block">Delete</span>
+                    <TrashIcon aria-hidden="true" />
+                    <span className="whitespace-nowrap block">Delete</span>
                   </button>
                 </div>
               )
@@ -493,9 +493,9 @@ function LibraryPage() {
                         setSortId(opt.id)
                         setOpenSortMenu(false)
                       }}
-                      className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-panel flex items-center justify-between gap-2 ${sortId === opt.id ? 'text-glow' : 'text-bright'}`}
+                      className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-panel flex items-center justify-between gap-2 whitespace-nowrap ${sortId === opt.id ? 'text-glow' : 'text-bright'}`}
                     >
-                      <span className="truncate">{opt.label}</span>
+                      <span className="block">{opt.label}</span>
                       {sortId === opt.id && <CheckIcon aria-hidden="true" />}
                     </button>
                   ))}
@@ -523,12 +523,12 @@ function LibraryPage() {
                         <button
                           type="button"
                           onClick={() => handleAddToPlaylist(pl)}
-                          className="w-full rounded-lg bg-panel px-3 py-2 text-left text-sm text-bright hover:bg-edge truncate flex items-center gap-2"
+                          className="w-full rounded-lg bg-panel px-3 py-2 text-left text-sm text-bright hover:bg-edge flex items-center gap-2 whitespace-nowrap"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 19V6l12-5v13M9 19l-6-5 6-5" />
                           </svg>
-                          <span className="truncate block min-w-0">{pl.name}</span>
+                          <span className="whitespace-nowrap block">{pl.name}</span>
                         </button>
                       </li>
                     ))}
@@ -644,12 +644,12 @@ function LibraryPage() {
                           }
                           setOpenMenuTrackId(null)
                         }}
-                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
                         </svg>
-                        <span className="truncate block">Add to playlist</span>
+                        <span className="whitespace-nowrap block">Add to playlist</span>
                       </button>
                       <button
                         type="button"
@@ -660,10 +660,10 @@ function LibraryPage() {
                           }
                           setOpenMenuTrackId(null)
                         }}
-                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
                       >
                         <HeartFilledIcon />
-                        <span className="truncate block">Remove from favorites</span>
+                        <span className="whitespace-nowrap block">Remove from favorites</span>
                       </button>
                       <hr className="border-edge/30 my-1" />
                       <button
@@ -676,10 +676,10 @@ function LibraryPage() {
                           }
                           setOpenMenuTrackId(null)
                         }}
-                        className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
+                        className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
                       >
-                        <TrashIcon />
-                        <span className="truncate block">Delete</span>
+                        <TrashIcon aria-hidden="true" />
+                        <span className="whitespace-nowrap block">Delete</span>
                       </button>
                     </div>
                   )
