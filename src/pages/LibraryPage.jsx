@@ -1,13 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
-import { listTracks } from '../lib/db.js'
+import { listTracks, deleteTrack as dbDeleteTrack, addTrack as dbAddTrack } from '../lib/db.js'
 import { formatDuration, trackFromMediaStore } from '../lib/metadata.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
 import { discoverAudioFiles } from '../plugins/AudioPicker.js'
-import { addTrack } from '../lib/db.js'
+import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
+
+// Three-dot ellipsis icon (filled)
+const EllipsisIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </svg>
+)
+
+// Trash/bin icon for delete
+const TrashIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </svg>
+)
 
 // Wait for Capacitor native bridge to be ready (needed for Live Reload mode)
-// In Live Reload, window.Capacitor.androidBridge isn't set until native bridge initializes
 function waitForNativePlatform(timeoutMs = 3000) {
   return new Promise((resolve) => {
     const start = Date.now()
@@ -15,7 +30,6 @@ function waitForNativePlatform(timeoutMs = 3000) {
     const check = () => {
       const winCapacitor = window.Capacitor
 
-      // Check for androidBridge (Android Live Reload) or webkit.messageHandlers.bridge (iOS Live Reload)
       const isNativeBridge = winCapacitor?.androidBridge !== undefined ||
                              winCapacitor?.webkit?.messageHandlers?.bridge !== undefined
 
@@ -42,6 +56,55 @@ function LibraryPage() {
   const [storageError, setStorageError] = useState(false)
   const [status, setStatus] = useState('')
   const { playTracks, currentIndex, queue } = usePlayer()
+  const [showPlaylistPicker, setShowPlaylistPicker] = useState(false)
+  const [trackToAdd, setTrackToAdd] = useState(null)
+  const [showAddConfirm, setShowAddConfirm] = useState(false)
+  const [showDeleteMenuConfirm, setShowDeleteMenuConfirm] = useState(false)
+  const [trackToDeleteMenu, setTrackToDeleteMenu] = useState(null)
+  const { playlists, addTrack } = usePlaylistsContext()
+  const [openMenuTrackId, setOpenMenuTrackId] = useState(null)
+  const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
+  const buttonRefs = useRef(new Map())
+  const menuRef = useRef(null)
+
+  // Close menu when clicking outside (but not on the menu itself)
+  const handleClickOutside = useCallback((e) => {
+    if (openMenuTrackId === null) return
+    if (menuRef.current && menuRef.current.contains(e.target)) return
+    const buttonEl = buttonRefs.current.get(openMenuTrackId)
+    if (buttonEl && !buttonEl.contains(e.target)) {
+      setOpenMenuTrackId(null)
+    }
+  }, [openMenuTrackId])
+
+  useEffect(() => {
+    if (openMenuTrackId !== null) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [openMenuTrackId, handleClickOutside])
+
+  const handleAddToPlaylist = async (playlist) => {
+    if (!trackToAdd || !playlist) return
+    await addTrack(playlist.id, trackToAdd.id)
+    setTrackToAdd(null)
+    setShowPlaylistPicker(false)
+    setShowAddConfirm(true)
+    setTimeout(() => setShowAddConfirm(false), 2000)
+  }
+
+  const confirmDeleteMenuTrack = async () => {
+    if (!trackToDeleteMenu) return
+    try {
+      await dbDeleteTrack(trackToDeleteMenu.id)
+      setTracks((prev) => prev.filter((t) => t.id !== trackToDeleteMenu.id))
+    } catch (e) {
+      console.error('VYBE: failed to delete track', e)
+    }
+    setShowDeleteMenuConfirm(false)
+    setTrackToDeleteMenu(null)
+    setOpenMenuTrackId(null)
+  }
 
   useEffect(() => {
     listTracks()
@@ -50,13 +113,11 @@ function LibraryPage() {
       .finally(() => setLoaded(true))
   }, [])
 
-  // Android only: discover device music via MediaStore and store any tracks
-  // we don't have yet. Uses Capacitor.isNativePlatform() for detection.
+  // Android only: discover device music via MediaStore
   useEffect(() => {
     let cancelled = false
 
     async function init() {
-      // Wait for native bridge in Live Reload mode
       console.log('[VYBE] Checking platform...')
       const isNative = await waitForNativePlatform()
 
@@ -69,7 +130,6 @@ function LibraryPage() {
 
       const winCap = window.Capacitor
       console.log('[VYBE] Library discover: platform=', winCap.getPlatform?.(), 'isNative=', winCap.isNativePlatform?.())
-      console.log('[VYBE] Plugins:', winCap.Plugins ? Object.keys(winCap.Plugins) : [])
 
       try {
         const result = await discoverAudioFiles()
@@ -87,10 +147,10 @@ function LibraryPage() {
           const track = trackFromMediaStore(item)
           if (known.has(`${track.sourceName}:${track.size}`)) continue
           try {
-            await addTrack(track)
+            await dbAddTrack(track)
             added++
           } catch (error) {
-            console.error('VYBE: failed to store discovered track', track.sourceName, error)
+            console.error('[VYBE] failed to store discovered track', track.sourceName, error)
           }
         }
         console.log('[VYBE] Added', added, 'tracks')
@@ -118,11 +178,11 @@ function LibraryPage() {
       <Header title="Library" subtitle="Everything on your device" />
 
       {storageError && (
-        <p className="px-5 pb-4 text-sm text-mute">Storage not available on this device.</p>
+        <p className="px-4 pb-4 text-sm text-mute">Storage not available on this device.</p>
       )}
 
       {loaded && !storageError && !hasTracks && (
-        <div className="flex flex-col items-center gap-4 px-5 pt-16">
+        <div className="flex flex-col items-center gap-4 px-4 pt-16">
           <p className="text-lg font-semibold text-bright">No music yet</p>
           <p className="text-center text-sm text-mute">
             Your library will show here once music is discovered on your device.
@@ -131,22 +191,61 @@ function LibraryPage() {
       )}
 
       {hasTracks && (
-        <div className="px-5">
-          {status && <p className="mb-4 text-sm text-mute">{status}</p>}
+        <div className="px-4 min-w-0 overflow-x-hidden">
+          {status && <p className="mb-4 text-sm text-mute min-w-0">{status}</p>}
 
-          <ul className="space-y-3">
+          {/* Confirmation snackbar */}
+          {showAddConfirm && (
+            <div className="mb-4 w-full max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm">
+              Track added to playlist!
+            </div>
+          )}
+
+          {/* Delete confirmation popup */}
+          {showDeleteMenuConfirm && trackToDeleteMenu && (
+            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+              <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+                <p className="mb-4 text-sm text-bright">
+                  Delete "{trackToDeleteMenu.title}"?
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDeleteMenuConfirm(false)
+                      setTrackToDeleteMenu(null)
+                      setOpenMenuTrackId(null)
+                    }}
+                    className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDeleteMenuTrack}
+                    className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-semibold"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Track list with ellipsis menu */}
+          <ul className="space-y-3 min-w-0">
             {tracks.map((track, index) => {
-              // Highlight the row that is playing right now. The queue is the
-              // list the user started from, matched by track id.
               const playingThis = queue[currentIndex]?.id === track.id
+              const isMenuOpen = openMenuTrackId === track.id
+
               return (
-                <li key={track.id}>
+                <li key={track.id} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden">
                   <button
                     type="button"
                     onClick={() => playTracks(tracks, index)}
-                    className="flex w-full items-center gap-3 text-left"
+                    className="flex-1 flex items-center gap-3 text-left min-w-0"
                   >
-                    <div className="h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
+                    <div className="flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
                     <div className="min-w-0 flex-1">
                       <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow' : 'text-bright'}`}>
                         {track.title}
@@ -155,12 +254,126 @@ function LibraryPage() {
                         {track.artist} · {track.album}
                       </p>
                     </div>
-                    <span className="text-xs text-mute">{formatDuration(track.duration)}</span>
+                    <span className="flex-none text-xs text-mute">{formatDuration(track.duration)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    ref={(el) => {
+                      buttonRefs.current.set(track.id, el)
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      // Menu is 192px wide (w-48); keep it on screen, aligned to button's right edge
+                      const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
+                      setMenuPosition({ left, top: rect.bottom + 8 })
+                      setOpenMenuTrackId(isMenuOpen ? null : track.id)
+                    }}
+                    className="flex-none rounded-full p-2 text-mute hover:bg-edge focus:outline-none focus:ring-2 focus:ring-glow"
+                    aria-label="More options"
+                  >
+                    <EllipsisIcon />
                   </button>
                 </li>
               )
             })}
           </ul>
+
+          {/* Track options dropdown (outside card - fixed position) */}
+          {openMenuTrackId !== null && (
+            (() => {
+              const { left, top } = menuPosition
+              const menuHeight = 120 // approx height of menu with padding
+              const openUpwards = top + menuHeight > window.innerHeight
+              const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
+              return (
+                <div
+                  ref={menuRef}
+                  className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                  style={{ left, top: dropdownTop }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const track = tracks.find(t => t.id === openMenuTrackId)
+                      if (track) {
+                        setTrackToAdd(track)
+                        setShowPlaylistPicker(true)
+                      }
+                      setOpenMenuTrackId(null)
+                    }}
+                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
+                    </svg>
+                    <span className="truncate block">Add to playlist</span>
+                  </button>
+                  <hr className="border-edge/30 my-1" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const track = tracks.find(t => t.id === openMenuTrackId)
+                      if (track) {
+                        setTrackToDeleteMenu(track)
+                        setShowDeleteMenuConfirm(true)
+                      }
+                      setOpenMenuTrackId(null)
+                    }}
+                    className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
+                  >
+                    <TrashIcon />
+                    <span className="truncate block">Delete</span>
+                  </button>
+                </div>
+              )
+            })()
+          )}
+
+          {/* Playlist picker modal */}
+          {showPlaylistPicker && trackToAdd && (
+            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+              <div className="max-h-[85dvh] overflow-y-auto bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+                <p className="mb-3 text-base font-semibold text-bright break-words">
+                  Add "{trackToAdd.title}" to:
+                </p>
+
+                {playlists.length === 0 ? (
+                  <p className="text-center text-sm text-mute mb-3">
+                    No playlists yet. Create one from the Playlists page.
+                  </p>
+                ) : (
+                  <ul className="mb-3 space-y-2 min-w-0 w-full max-h-64 overflow-y-auto">
+                    {playlists.map((pl) => (
+                      <li key={pl.id} className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => handleAddToPlaylist(pl)}
+                          className="w-full rounded-lg bg-panel px-3 py-2 text-left text-sm text-bright hover:bg-edge truncate flex items-center gap-2"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 19V6l12-5v13M9 19l-6-5 6-5" />
+                          </svg>
+                          <span className="truncate block min-w-0">{pl.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPlaylistPicker(false)}
+                    className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </>
