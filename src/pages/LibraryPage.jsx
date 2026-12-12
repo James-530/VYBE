@@ -310,7 +310,7 @@ function LibraryPage() {
       )}
 
       {loaded && !storageError && !hasTracks && (
-        <div className="flex flex-col items-center gap-4 px-4 pt-16">
+        <div className="flex flex-col items-center gap-4 px-4 pt-4">
           <p className="text-lg font-semibold text-bright">No music yet</p>
           <p className="text-center text-sm text-mute">
             Your library will show here once music is discovered on your device.
@@ -319,7 +319,7 @@ function LibraryPage() {
       )}
 
       {activeTab === 'songs' && hasTracks && (
-        <div className="px-4 min-w-0 overflow-x-hidden">
+        <div className="mt-4 px-4 min-w-0 overflow-x-hidden">
           {status && <p className="mb-4 text-sm text-mute min-w-0">{status}</p>}
 
           {/* Search and sort controls */}
@@ -550,10 +550,10 @@ function LibraryPage() {
         </div>
       )}
 
-      {activeTab === 'favorites' && loaded && (
-        <div className="px-4 min-w-0 overflow-x-hidden">
+      {activeTab === 'favorites' && loaded && !storageError && (
+        <div className="mt-4 px-4 min-w-0 overflow-x-hidden">
           {favoriteTracks.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 px-4 pt-16">
+            <div className="flex flex-col items-center gap-4 px-4 pt-4">
               <p className="text-lg font-semibold text-bright">No favorites yet</p>
               <p className="text-center text-sm text-mute">
                 Tap the three-dot menu on any song to add it here.
@@ -691,11 +691,15 @@ function LibraryPage() {
       )}
 
       {activeTab === 'artists' && (
-        <ArtistListPage tracks={tracks} loaded={loaded} storageError={storageError} />
+        <div className="mt-4">
+          <ArtistListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} />
+        </div>
       )}
 
       {activeTab === 'albums' && (
-        <AlbumListPage tracks={tracks} loaded={loaded} storageError={storageError} />
+        <div className="mt-4">
+          <AlbumListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} />
+        </div>
       )}
     </>
   )
