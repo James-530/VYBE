@@ -31,7 +31,7 @@ const TABS = [
 
 function BottomNav({ activeTab, onTabChange }) {
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-edge bg-panel">
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-edge bg-panel pb-safe">
       <div className="mx-auto flex max-w-md">
         {TABS.map((tab) => {
           const active = tab.id === activeTab

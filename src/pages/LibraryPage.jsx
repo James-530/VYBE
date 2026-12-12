@@ -54,34 +54,6 @@ const HeartFilledIcon = () => (
   </svg>
 )
 
-// Wait for Capacitor native bridge to be ready (needed for Live Reload mode)
-function waitForNativePlatform(timeoutMs = 3000) {
-  return new Promise((resolve) => {
-    const start = Date.now()
-
-    const check = () => {
-      const winCapacitor = window.Capacitor
-
-      const isNativeBridge = winCapacitor?.androidBridge !== undefined ||
-                             winCapacitor?.webkit?.messageHandlers?.bridge !== undefined
-
-      if (isNativeBridge) {
-        console.log('[VYBE] Native platform bridge detected')
-        return resolve(true)
-      }
-
-      if (Date.now() - start >= timeoutMs) {
-        console.log('[VYBE] Timeout waiting for native platform bridge')
-        return resolve(false)
-      }
-
-      setTimeout(check, 50)
-    }
-
-    check()
-  })
-}
-
 function LibraryPage() {
   const [activeTab, setActiveTab] = useState('songs')
   const [tracks, setTracks] = useState([])
@@ -186,21 +158,16 @@ function LibraryPage() {
     let cancelled = false
 
     async function init() {
-      console.log('[VYBE] Checking platform...')
-      const isNative = await waitForNativePlatform()
-
       if (cancelled) return
-
-      if (!isNative) {
-        console.log('[VYBE] Not on native platform, skipping device discovery')
+      console.log('[VYBE] Checking for native AudioPicker plugin...')
+      if (!window.Capacitor?.Plugins?.AudioPicker) {
+        console.log('[VYBE] AudioPicker plugin not found, skipping device discovery')
         return
       }
 
-      const winCap = window.Capacitor
-      console.log('[VYBE] Library discover: platform=', winCap.getPlatform?.(), 'isNative=', winCap.isNativePlatform?.())
-
       try {
         const result = await discoverAudioFiles()
+        if (cancelled) return
 
         if (!result.granted) {
           setStatus('Allow "Music and audio" permission to see your device songs.')
@@ -208,9 +175,11 @@ function LibraryPage() {
         }
 
         const existing = await listTracks()
+        if (cancelled) return
         let added = 0
         console.log('[VYBE] Processing', result.files.length, 'files')
         for (const item of result.files) {
+          if (cancelled) break
           const track = trackFromMediaStore(item)
           if (isDuplicate(track, existing)) continue
           try {
@@ -221,6 +190,7 @@ function LibraryPage() {
             console.error('[VYBE] failed to store discovered track', track.sourceName, error)
           }
         }
+        if (cancelled) return
         console.log('[VYBE] Added', added, 'tracks')
         if (added > 0) {
           setTracks(await listTracks())
