@@ -42,6 +42,25 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Remove tap highlight and persistent focus rings on mobile */
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Android WebView fix: remove focus ring after tap on touch devices.
+   Some Android WebViews incorrectly persist :focus-visible rings after touch interaction. */
+@media (hover: none) and (pointer: coarse) {
+  button:focus:not(:active) {
+    outline: none;
+    box-shadow: none;
+  }
+  button:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }

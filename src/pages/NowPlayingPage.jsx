@@ -23,7 +23,7 @@ function NowPlayingPage({ onBack }) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-full p-2 text-bright hover:bg-edge focus:ring-2 focus:ring-glow focus:outline-none"
+          className="rounded-full p-2 text-bright hover:bg-edge focus-visible:ring-2 focus-visible:ring-glow"
           aria-label="Back"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
@@ -70,7 +70,7 @@ function NowPlayingPage({ onBack }) {
             <button
               type="button"
               onClick={previous}
-              className="rounded-full p-3 text-mute hover:bg-edge focus:ring-2 focus:ring-glow focus:outline-none"
+              className="rounded-full p-3 text-mute hover:bg-edge focus-visible:ring-2 focus-visible:ring-glow"
               aria-label="Previous track"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
@@ -81,7 +81,7 @@ function NowPlayingPage({ onBack }) {
             <button
               type="button"
               onClick={togglePlay}
-              className="rounded-full p-4 text-bright hover:bg-edge focus:ring-2 focus:ring-glow focus:outline-none"
+              className="rounded-full p-4 text-bright hover:bg-edge focus-visible:ring-2 focus-visible:ring-glow"
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
               {isPlaying ? (
@@ -98,7 +98,7 @@ function NowPlayingPage({ onBack }) {
             <button
               type="button"
               onClick={next}
-              className="rounded-full p-3 text-mute hover:bg-edge focus:ring-2 focus:ring-glow focus:outline-none"
+              className="rounded-full p-3 text-mute hover:bg-edge focus-visible:ring-2 focus-visible:ring-glow"
               aria-label="Next track"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
