@@ -49,7 +49,7 @@ export function PlayerProvider({ children }) {
         try {
           const blob = await readAudioUri(track.sourceUri)
           console.log('VYBE loadAndPlay: readAudioUri succeeded, blob size:', blob.size, 'type:', blob.type)
-          await playBlob(blob, track)
+          await playBlob(blob)
         } catch (error) {
           console.error('VYBE play: failed to read MediaStore URI', track.sourceUri, error)
           setPlayError(true)
@@ -61,7 +61,7 @@ export function PlayerProvider({ children }) {
       return
     }
 
-    await playBlob(track.blob, track)
+    await playBlob(track.blob)
   }
 
   // Sync loadAndPlay ref so callbacks can call it without it in deps
@@ -70,7 +70,7 @@ export function PlayerProvider({ children }) {
 
   // Shared playback tail for both track kinds: sniffs the real container,
   // builds one Blob URL, hands it to the audio element.
-  async function playBlob(rawBlob, track) {
+  async function playBlob(rawBlob) {
     const sniffed = await sniffAudioFormat(rawBlob)
     const storedType = rawBlob.type || ''
     const needsMp4Relabel = sniffed.mime === 'audio/mp4' && storedType !== 'audio/mp4'
