@@ -248,7 +248,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                     setMenuPosition({ left, top: rect.bottom + 8 })
                     setOpenMenuTrackId(isMenuOpen ? null : track.id)
                   }}
-                  className="flex-none rounded-full p-2 text-pulse/70 hover:bg-edge hover:text-glow focus:outline-none focus:ring-2 focus:ring-glow"
+                  className="flex-none rounded-full p-2 text-pulse/70 hover:bg-edge hover:text-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-glow"
                   aria-label="More options"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">

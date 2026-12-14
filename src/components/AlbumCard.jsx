@@ -9,7 +9,7 @@ function AlbumCard({ title, artist, trackCount, track, onOpenPlayer }) {
     <button
       type="button"
       onClick={handleClick}
-      className="w-36 shrink-0 text-left focus-visible:ring-2 focus-visible:ring-glow rounded-xl hover:bg-panel3/50 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="w-36 shrink-0 text-left focus-visible:ring-2 focus-visible:ring-glow rounded-xl hover:bg-panel2/50 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
       disabled={!onOpenPlayer}
       aria-label={`Open ${title} by ${artist} in full player`}
     >
