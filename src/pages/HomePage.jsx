@@ -2,20 +2,57 @@ import { useEffect, useState } from 'react'
 import Header from '../components/Header.jsx'
 import AlbumCard from '../components/AlbumCard.jsx'
 import TrackRow from '../components/TrackRow.jsx'
-import { listHistory, clearHistory } from '../lib/db.js'
+import { listHistory, clearHistory, listTracks } from '../lib/db.js'
+import { usePlayer } from '../lib/PlayerContext.jsx'
+
+const topTracks = [
+  { title: 'Midnight Drive', artist: 'Nova Waves' },
+  { title: 'Paper Hearts', artist: 'Lumen' },
+  { title: 'Gravity Falls', artist: 'Echo Park' },
+  { title: 'Slow Motion', artist: 'Kite & Coast' },
+]
 
 async function loadRecentlyPlayed() {
   const history = await listHistory()
   // History entries already sorted newest-first; keep top 50
-  return history.slice(0, 50).map((h) => ({
-    title: h.title,
-    artist: h.artist,
-  }))
+  const historyTop50 = history.slice(0, 50)
+
+  // Fetch all tracks to look up full track data by trackId
+  const allTracks = await listTracks()
+  const trackMap = new Map(allTracks.map(t => [t.id, t]))
+
+  // Combine history with full track data where available
+  return historyTop50.map((h) => {
+    const track = trackMap.get(h.trackId)
+    return {
+      id: h.trackId,
+      track: track || {
+        id: h.trackId,
+        title: h.title,
+        artist: h.artist,
+        blob: h.blob,
+        duration: h.duration,
+        sourceUri: h.sourceUri,
+      },
+      title: h.title,
+      artist: h.artist,
+    }
+  })
 }
 
-function HomePage() {
+function HomePage({ onOpenNowPlaying }) {
   const [recent, setRecent] = useState([])
   const [loading, setLoading] = useState(true)
+  const { playTracks } = usePlayer()
+
+  const handleOpenPlayer = (track) => {
+    const trackArray = recent.map(item => item.track).filter(Boolean)
+    const startIndex = trackArray.findIndex(t => t.id === track.id)
+    playTracks(trackArray, startIndex >= 0 ? startIndex : 0)
+    if (onOpenNowPlaying) {
+      onOpenNowPlaying(track)
+    }
+  }
 
   useEffect(() => {
     loadRecentlyPlayed().then(setRecent).finally(() => setLoading(false))
@@ -31,21 +68,35 @@ function HomePage() {
 
   return (
     <>
-      <Header title="VYBE" subtitle="Your music, your vibe" />
+      <Header title="VYBE" subtitle="Digital Frequency — Your vibe, processed" />
 
-      <div className="space-y-8 px-5">
+      <div className="grid-texture space-y-8 px-5">
         <section>
-          <h2 className="mb-3 text-lg font-bold text-bright">Recently played</h2>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-lg font-bold text-bright">Recently played</h2>
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-glow"
+            />
+          </div>
           {recent.length === 0 ? (
-            <p className="text-mute">No played tracks yet</p>
+            <p className="font-tech text-[11px] text-mute uppercase tracking-wider">
+              No signal received yet
+            </p>
           ) : (
-            <div className="flex items-center space-x-3">
-              {recent.map((track) => (
-                <AlbumCard key={track.title} {...track} />
+            <div className="scrollbar-cyan -mx-5 flex gap-4 overflow-x-auto px-5 pb-3">
+              {recent.map((item) => (
+                <AlbumCard
+                  key={item.id}
+                  title={item.title}
+                  artist={item.artist}
+                  track={item.track}
+                  onOpenPlayer={handleOpenPlayer}
+                />
               ))}
               <button
                 onClick={() => clearHistory().then(() => setRecent([]))}
-                className="text-xs text-muted hover:text-bright focus-visible:ring-2 focus-visible:ring-glow px-2 py-1 rounded"
+                className="font-tech text-[11px] text-mute hover:text-bright focus-visible:ring-2 focus-visible:ring-glow px-2 py-1 rounded uppercase tracking-wider"
                 aria-label="Clear history"
               >
                 Clear
@@ -55,7 +106,13 @@ function HomePage() {
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-bold text-bright">Top tracks</h2>
+          <div className="flex items-center gap-2 mb-3">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-pulse"
+            />
+            <h2 className="text-lg font-bold text-bright">Top tracks</h2>
+          </div>
           <ul className="space-y-3">
             {topTracks.map((track, i) => (
               <TrackRow key={track.title} number={i + 1} {...track} />
@@ -66,12 +123,5 @@ function HomePage() {
     </>
   )
 }
-
-const topTracks = [
-  { title: 'Midnight Drive', artist: 'Nova Waves' },
-  { title: 'Paper Hearts', artist: 'Lumen' },
-  { title: 'Gravity Falls', artist: 'Echo Park' },
-  { title: 'Slow Motion', artist: 'Kite & Coast' },
-]
 
 export default HomePage

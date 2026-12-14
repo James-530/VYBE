@@ -1,4 +1,4 @@
-# VYBE Design System
+# VYBE Design System — Digital Frequency Redesign
 
 ## Mode
 
@@ -6,90 +6,53 @@
 
 ## Visual Identity
 
-**Dark, minimalist music player aesthetic.** High contrast between text and background, clean layouts with generous spacing.
+**"Digital Frequency" aesthetic.** Dark, neon-tech inspired. Electric lime green (#c8fa3d) primary accent, cool cyan (#3ee6ff) secondary accent. Monospace typeface for all technical labels. Waveform/equalizer signals.
 
 ## Color Palette (Tailwind tokens)
 
 ```
---color-night:   #0b0d12  (page background)
+--color-night:   #060810  (page background)
 --color-panel:   #151823  (cards, nav bar)
 --color-panel2:  #1e2332  (raised surfaces, placeholders)
 --color-edge:    #262b3a  (borders)
---color-mute:    #9aa0b5  (secondary text)
+--color-mute:    #9aa0b5  (unused)
 --color-bright:  #f2f4fa  (primary text)
---color-glow:    #a78bfa  (accent, active states)
+--color-glow:    #c8fa3d  (electric lime - primary active/play)
+--color-pulse:   #3ee6ff  (cool cyan - secondary technical labels)
 ```
 
 ## Typography
 
-- **Font:** system-ui, Segoe UI, Roboto, sans-serif
-- **Primary text:** `text-bright` with `font-semibold` for titles
-- **Secondary text:** `text-mute` with `text-xs` or `text-sm`
-
-## Spacing Scale
-
-- **xs:** 0.5rem (0.5, 1, 1.5rem)
-- **sm:** 1rem (2, 2.5, 3rem)
-- **md:** 1.5rem (3.5, 4, 5rem)
-- **lg:** 2rem (6, 7, 8rem)
+- **Headings:** sans-serif, `font-bold`, `text-bright`
+- **Technical/Metadata:** `font-tech` (JetBrains Mono), `uppercase`, `tracking-wider`, `text-pulse/90` (cyan) or `text-glow` (lime)
+- **Primary Labels:** `font-tech`, `uppercase`, `tracking-wider`
 
 ## Components
 
-### AlbumArtwork
+### TrackRow/AlbumCard
+- **Surface:** `bg-panel2`, border `border-edge`
+- **Primary Text:** `text-bright`, `font-semibold`
+- **Secondary/Metadata:** `font-tech`, `uppercase`, `text-pulse/90`, `text-[11px]` or `text-xs`
+- **Active State:** `text-glow`, `glow-neon`
 
-Square placeholder using gradient:
-```jsx
-<div className="aspect-square w-full max-w-sm rounded-2xl bg-gradient-to-br from-panel2 to-edge shadow-2xl" />
-```
+### Buttons
+- **Primary:** `bg-glow`, `text-night`, `font-tech`, `uppercase`, `tracking-wider`, `glow-neon`
+- **Ghost:** `text-pulse/70`, `hover:text-glow`, `hover:bg-edge`
 
-### TrackInfo
-
-Two-line hierarchy:
-- Title: `text-sm font-semibold text-bright truncate`
-- Artist: `text-xs text-mute truncate mt-1`
-
-### Button
-
-Ghost style with glow on active:
-```jsx
-<button className="rounded-full p-2 text-mute hover:bg-edge focus:ring-2 focus:ring-glow">
-```
-
-### SeekBar
-
-Tailwind range input:
-```jsx
-<input type="range" min="0" max={duration} value={currentTime} className="w-full accent-glow" />
-```
-
-### MiniPlayer
-
-Fixed bottom bar:
-- Height: ~64px + safe-area inset
-- Layout: flex items-center, gap-3
-- Touch targets: 48px minimum
-- Clickable area: full-width container with `cursor-pointer`
-- Stop event propagation on control buttons
-
-### BottomNav
-
-Fixed tab bar:
-- Icons with stroke width 1.8
-- Active tab: `text-glow`
-- Inactive tab: `text-mute`
-- Labels: `text-[11px] font-medium`
+### Header
+- **Indicator:** `signalDot` (tiny lime pulse LED)
+- **Subtitles:** `font-tech`, `uppercase`, `tracking-wider`
 
 ## Layout
 
-Mobile-first:
-- `viewport-fit=cover` in index.html
-- Safe areas: `safe-top`, `safe-bottom` classes
-- No horizontal scroll
-- Single-column layout
-- Touch targets ≥48px
+- **Mobile-first:** `safe-top`, `safe-bottom`
+- **Spacing:** standard Tailwind scale
+- **Responsive:** single-column grid, no horizontal scroll
+- **Texture:** `.grid-texture` overlays on artwork placeholders
 
-## Interactions
+## Scrollbars
 
-- Tap mini-player → expand to NowPlayingPage
-- MiniPlayer controls: stopPropagation to prevent navigation
-- Backward navigation via header button
+- **Styled thumb:** `8px` width, cyan `#3ee6ff` base with cyan glow
+- **Hover state:** bright `#f2f4fa` with intensified glow
+- **Track:** dark background with rounded corners
+- **WebKit & Firefox compatible:** custom styling for Chrome/Safari, `scrollbar-width: none` for Firefox

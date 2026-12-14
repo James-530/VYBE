@@ -57,7 +57,7 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
 
       <div className="mb-3 px-3">
         <h1 className="text-xl font-semibold text-bright">{title}</h1>
-        <p className="text-sm text-mute">
+        <p className="text-sm font-tech text-pulse/90 uppercase tracking-wider">
           {subtitle} · {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
         </p>
       </div>
@@ -67,26 +67,26 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
         type="button"
         onClick={handlePlayAll}
         disabled={tracks.length === 0}
-        className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-semibold text-night transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-tech uppercase tracking-wider text-night glow-neon transition-all disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <div className="h-5 w-5">
           <svg viewBox="0 0 24 24" fill="currentColor" className="h-full w-full">
             <polygon points="6,4 6,20 16,12 6,4" />
           </svg>
         </div>
-        Play all
+        play all
       </button>
 
       {/* Track list */}
       {tracks.length === 0 ? (
         <div className="flex flex-col items-center gap-4 pt-8">
-          <p className="text-center text-sm text-mute">No tracks</p>
+          <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">no signal yet</p>
           <button
             type="button"
             onClick={onBack}
-            className="rounded-lg bg-glow px-4 py-2 font-semibold text-night"
+            className="rounded-lg bg-glow px-4 py-2 font-tech uppercase tracking-wider text-night"
           >
-            Go Back
+            go back
           </button>
         </div>
       ) : (
@@ -96,24 +96,31 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
             const isMenuOpen = openMenuTrackId === track.id
 
             return (
-              <div key={track.id} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden">
+              <div
+                key={track.id}
+                className="flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden hover:bg-panel3/50 transition-colors duration-150"
+              >
                 <button
                   type="button"
                   onClick={() => playTracks(tracks, index)}
                   className="flex-1 flex items-center gap-3 text-left min-w-0"
                 >
-                  <div className="flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
+                  <div className="relative flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge overflow-hidden">
+                    <div className="absolute inset-0 grid-texture opacity-20" />
+                  </div>
                   <div className="min-w-0 flex-1">
-                    <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow' : 'text-bright'}`}>
+                    <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow glow-neon' : 'text-bright'}`}>
                       {track.title}
                     </p>
-                    <p className="truncate text-xs text-mute">
+                    <p className="truncate text-xs font-tech text-pulse/90 uppercase tracking-wider">
                       {track.artist || UNKNOWN_ARTIST}
                       {track.artist && ' • '}
                       {formatDuration(track.duration)}
                     </p>
                   </div>
-                  <span className="flex-none text-xs text-mute">{formatDuration(track.duration)}</span>
+                  <span className="font-tech flex-none text-[11px] text-pulse/90 uppercase tracking-wider">
+                    {formatDuration(track.duration)}
+                  </span>
                 </button>
 
                 <button
@@ -126,7 +133,7 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
                     setMenuPosition({ left, top: rect.bottom + 8 })
                     setOpenMenuTrackId(isMenuOpen ? null : track.id)
                   }}
-                  className="flex-none rounded-full p-2 text-mute hover:bg-edge focus:outline-none focus:ring-2 focus:ring-glow"
+                  className="flex-none rounded-full p-2 text-pulse/70 hover:bg-edge hover:text-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
                   aria-label="More options"
                 >
                   <EllipsisIcon />
@@ -157,9 +164,9 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
                 onClick={() => {
                   setOpenMenuTrackId(null)
                 }}
-                className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                className="w-full px-3 py-2 text-left text-sm font-tech uppercase tracking-wider text-bright hover:bg-panel rounded-lg flex items-center gap-2"
               >
-                <span className="block">View track</span>
+                <span className="block">view track</span>
               </button>
             </div>
           )

@@ -16,7 +16,7 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true }) {
   if (!loaded) {
     return (
       <>
-        {showHeader && <Header title="Artists" subtitle="Your artists" />}
+        {showHeader && <Header title="Artists" subtitle="Digital Frequency — Your artists" signalDot />}
         <div className="flex flex-1 items-center justify-center p-5">
           <div className="w-8 h-8 animate-spin rounded-full border-2 border-glow border-t-transparent" />
         </div>
@@ -27,8 +27,10 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true }) {
   if (storageError) {
     return (
       <>
-        {showHeader && <Header title="Artists" subtitle="Your artists" />}
-        <p className="px-4 pb-4 text-sm text-mute">Storage not available on this device.</p>
+        {showHeader && <Header title="Artists" subtitle="Digital Frequency — Your artists" signalDot />}
+        <p className="px-4 pb-4 text-sm font-tech text-pulse/90 uppercase tracking-wider">
+          storage not available
+        </p>
       </>
     )
   }
@@ -46,18 +48,18 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true }) {
 
   return (
     <>
-      {showHeader ? <Header title="Artists" subtitle="Your artists" /> : (
+      {showHeader ? <Header title="Artists" subtitle="Digital Frequency — Your artists" signalDot /> : (
         <header className="px-5 pt-3 pb-4">
           <h1 className="text-2xl font-bold tracking-tight text-bright">Artists</h1>
-          <p className="mt-1 text-sm text-mute">Your artists</p>
+          <p className="mt-1 text-sm font-tech text-pulse/90 uppercase tracking-wider">Your artists</p>
         </header>
       )}
       <div className="space-y-3 px-4 min-w-0 overflow-x-hidden">
         {artists.length === 0 ? (
           <div className="flex flex-col items-center gap-4 pt-16">
-            <p className="text-lg font-semibold text-bright">No artists yet</p>
-            <p className="text-center text-sm text-mute">
-              Add music to your library to see artists here.
+            <p className="text-lg font-tech text-bright uppercase tracking-wider">no artists yet</p>
+            <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+              add music to your library to see artists here
             </p>
           </div>
         ) : (
@@ -69,12 +71,14 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true }) {
                   onClick={() => setSelectedArtist(artist)}
                   className="flex-1 flex items-center gap-3 text-left min-w-0"
                 >
-                  <div className="flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
+                  <div className="relative flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge overflow-hidden">
+                    <div className="absolute inset-0 grid-texture opacity-20" />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-bright">
                       {artist.name}
                     </p>
-                    <p className="truncate text-xs text-mute">
+                    <p className="truncate text-xs font-tech text-pulse/90 uppercase tracking-wider">
                       {artist.trackCount} {artist.trackCount === 1 ? 'track' : 'tracks'}
                     </p>
                   </div>

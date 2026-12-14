@@ -4,7 +4,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { readAudioUri } from '../plugins/AudioPicker.js'
 import { sniffAudioFormat } from './metadata.js'
-import { openDb, updateTracks, addTrackToHistory } from './db.js'
+import { addTrackToHistory } from './db.js'
+import { startMediaSession, stopMediaSession, updateMediaSessionState, updatePlayerState, addMediaSessionListener } from '../plugins/MediaSession.js'
+import { Capacitor } from '@capacitor/core'
 
 const PlayerContext = createContext(null)
 
@@ -21,6 +23,8 @@ export function PlayerProvider({ children }) {
   // queue and index through this ref instead of a stale closure.
   const positionRef = useRef({ queue: [], currentIndex: -1 })
   const loadAndPlayRef = useRef(null)
+  const isShuffledRef = useRef(false)
+  const repeatModeRef = useRef('off')
 
   const [queue, setQueue] = useState([])
   const [currentIndex, setCurrentIndex] = useState(-1)
@@ -28,36 +32,102 @@ export function PlayerProvider({ children }) {
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(null)
   const [playError, setPlayError] = useState(false)
+  const [isShuffled, setIsShuffled] = useState(false)
+  const [repeatMode, setRepeatMode] = useState('off')
 
   // Event listeners are attached once (below), so they read the latest
   // queue and index through this ref instead of a stale closure.
   // Updated in an effect when state changes.
   useEffect(() => {
     positionRef.current = { queue, currentIndex }
-  }, [queue, currentIndex])
+    isShuffledRef.current = isShuffled
+    repeatModeRef.current = repeatMode
+  }, [queue, currentIndex, isShuffled, repeatMode])
+
+  // Track previous isPlaying state to detect changes
+  const prevIsPlayingRef = useRef(isPlaying)
+  const mediaSessionListenerRef = useRef(null)
+  const mediaSeekListenerRef = useRef(null)
+  // Track when we're intentionally transitioning tracks - used to delay
+  // pause event handling during src changes
+  const pendingPlayRef = useRef(false)
+  // Guard to prevent overlapping track transitions from notification Next taps
+  const isTransitioningRef = useRef(false)
+
+  // Reset transition guard when playback operation completes
+  const completeTransition = () => {
+    isTransitioningRef.current = false
+  }
+
+  // Refs for callback functions to avoid re-registering effect on dependency changes
+  const nextRef = useRef(null)
+  const previousRef = useRef(null)
+  const seekRef = useRef(null)
 
   async function loadAndPlay(track) {
     setPlayError(false)
     setCurrentTime(0)
-    setDuration(track?.duration ?? null)
 
-    if (!track?.blob) {
-      if (track?.sourceUri) {
-        try {
-          const blob = await readAudioUri(track.sourceUri)
-          await playBlob(blob)
-        } catch (error) {
-          console.error('VYBE play: failed to read MediaStore URI', track.sourceUri, error)
-          setPlayError(true)
-        }
-        return
-      }
-      console.warn('VYBE play: track has no Blob', track)
+    // Validate track object has required properties
+    if (!track || typeof track !== 'object') {
+      console.warn('VYBE loadAndPlay: invalid track object', track)
       setPlayError(true)
       return
     }
 
-    await playBlob(track.blob)
+    // Validate track has at least some identifying info
+    if (!track.id && !track.sourceUri && !track.uri && !track.blob) {
+      console.warn('VYBE loadAndPlay: track missing all playback identifiers', {
+        id: track.id,
+        title: track.title,
+        artist: track.artist,
+        album: track.album,
+        uri: track.uri,
+        sourceUri: track.sourceUri,
+        hasBlob: !!track.blob,
+        allKeys: Object.keys(track).join(', ')
+      })
+      setPlayError(true)
+      return
+    }
+
+    setDuration(track?.duration ?? null)
+
+    if (!track?.blob) {
+      // Try sourceUri first, then fall back to uri property (for MediaStore tracks)
+      const playbackUri = track?.sourceUri || track?.uri
+      if (playbackUri) {
+        try {
+          const blob = await readAudioUri(playbackUri)
+          await playBlob(blob)
+        } catch (error) {
+          console.error('VYBE play: failed to read MediaStore URI', playbackUri, error)
+          setPlayError(true)
+        }
+        return
+      }
+      // Log all track properties for debugging when missing blob and URI
+      console.warn('VYBE play: track missing both blob and URI', {
+        id: track?.id,
+        title: track?.title,
+        artist: track?.artist,
+        album: track?.album,
+        uri: track?.uri,
+        sourceUri: track?.sourceUri,
+        hasBlob: !!track?.blob,
+        hasSourceUri: !!track?.sourceUri,
+        allKeys: track ? Object.keys(track).join(', ') : 'no track'
+      })
+      setPlayError(true)
+      return
+    }
+
+    try {
+      await playBlob(track.blob)
+    } catch (error) {
+      console.error('VYBE loadAndPlay: playBlob failed', error)
+      setPlayError(true)
+    }
   }
 
   // Sync loadAndPlay ref so callbacks can call it without it in deps
@@ -85,22 +155,67 @@ export function PlayerProvider({ children }) {
     urlRef.current = url
 
     const audio = audioRef.current
+
+    // Pause current playback before changing src to avoid AbortError
+    const wasPlaying = !audio.paused
+    if (wasPlaying) {
+      // Signal intent BEFORE pause so onPause handler knows we're transitioning
+      pendingPlayRef.current = true
+      audio.pause()
+    }
+
     audio.src = url
-    audio.play().then(() => {
-    }).catch((error) => {
+
+    // Wait for loading to complete before playing to avoid race conditions
+    await new Promise((resolve, reject) => {
+      const onError = () => {
+        audio.removeEventListener('error', onError)
+        reject(new Error('Load error'))
+      }
+      const onLoad = () => {
+        audio.removeEventListener('loadeddata', onLoad)
+        resolve()
+      }
+      audio.addEventListener('loadeddata', onLoad)
+      audio.addEventListener('error', onError)
+      // Timeout fallback
+      setTimeout(() => {
+        audio.removeEventListener('loadeddata', onLoad)
+        audio.removeEventListener('error', onError)
+        resolve()
+      }, 5000)
+    })
+
+    try {
+      await audio.play()
+      pendingPlayRef.current = false
+      setIsPlaying(true)
+    } catch (error) {
       console.error('VYBE playBlob: audio.play() rejected:', error.name, error.message)
+      // AbortError occurs when src changes during play - expected for track switching, ignore
       if (error?.name !== 'AbortError') {
+        pendingPlayRef.current = false
         setIsPlaying(false)
         setPlayError(true)
       }
-    })
+    }
   }
 
   // Starts playback of the list Library shows, at the tapped row.
   function playTracks(tracks, startIndex) {
+    if (!tracks || !Array.isArray(tracks) || startIndex < 0 || startIndex >= tracks.length) {
+      console.warn('VYBE playTracks: invalid tracks or index', { tracks, startIndex })
+      return
+    }
+    const track = tracks[startIndex]
+    // Validate track has required playback data
+    if (!track || !track.id) {
+      console.warn('VYBE playTracks: track missing required id', { track })
+      return
+    }
     setQueue(tracks)
     setCurrentIndex(startIndex)
-    loadAndPlay(tracks[startIndex])
+    loadAndPlay(track)
   }
 
   function togglePlay() {
@@ -116,13 +231,54 @@ export function PlayerProvider({ children }) {
     }
   }
 
-  const next = useCallback(() => {
+  function getNextTrackIndex() {
     const { queue, currentIndex } = positionRef.current
-    if (queue.length === 0) return
-    const nextIndex = (currentIndex + 1) % queue.length
+    if (queue.length === 0) return -1
+    const mode = repeatModeRef.current
+    const shuffled = isShuffledRef.current
+
+    if (mode === 'one') {
+      // Repeat one: stay on current track, replay
+      return currentIndex
+    }
+
+    if (shuffled) {
+      // In shuffle mode, pick a random different track
+      const remainingIndices = queue.map((_, i) => i).filter(i => i !== currentIndex)
+      if (remainingIndices.length === 0) return currentIndex
+      return remainingIndices[Math.floor(Math.random() * remainingIndices.length)]
+    }
+
+    // Non-shuffle: advance sequentially
+    let nextIndex = currentIndex + 1
+    if (mode === 'all') {
+      // Repeat all: loop back to start
+      return nextIndex % queue.length
+    }
+    // Repeat off: stop at end
+    if (nextIndex >= queue.length) return -1
+    return nextIndex
+  }
+
+  const next = useCallback(() => {
+    const nextIndex = getNextTrackIndex()
+    if (nextIndex === -1) return Promise.resolve()
+    const nextTrack = positionRef.current.queue[nextIndex]
+    if (!nextTrack || !nextTrack.id) {
+      console.warn('VYBE next: invalid track at index', nextIndex, { nextTrack, queueLength: positionRef.current.queue.length })
+      return Promise.resolve()
+    }
     setCurrentIndex(nextIndex)
-    loadAndPlayRef.current?.(queue[nextIndex])
+    const promise = loadAndPlayRef.current?.(nextTrack)
+    if (!promise || typeof promise.then !== 'function') {
+      return Promise.resolve()
+    }
+    return promise.catch(() => {})
   }, [setCurrentIndex])
+
+  // Store in ref for use in effect dependencies (avoids re-registering listeners)
+  // eslint-disable-next-line react-hooks/refs
+  nextRef.current = next
 
   const previous = useCallback(() => {
     const { queue, currentIndex } = positionRef.current
@@ -134,9 +290,18 @@ export function PlayerProvider({ children }) {
       return
     }
     const prevIndex = (currentIndex - 1 + queue.length) % queue.length
+    const prevTrack = queue[prevIndex]
+    if (!prevTrack || !prevTrack.id) {
+      console.warn('VYBE previous: invalid track at index', prevIndex, { prevTrack, queueLength: queue.length })
+      return
+    }
     setCurrentIndex(prevIndex)
-    loadAndPlayRef.current?.(queue[prevIndex])
+    loadAndPlayRef.current?.(prevTrack)
   }, [setCurrentIndex, setCurrentTime])
+
+  // Store in ref for use in effect dependencies (avoids re-registering listeners)
+  // eslint-disable-next-line react-hooks/refs
+  previousRef.current = previous
 
   const seek = useCallback((seconds) => {
     const audio = audioRef.current
@@ -144,6 +309,14 @@ export function PlayerProvider({ children }) {
     audio.currentTime = seconds
     setCurrentTime(seconds)
   }, [setCurrentTime])
+
+  // Store in ref for use in effect dependencies (avoids re-registering listeners)
+  // eslint-disable-next-line react-hooks/refs
+  seekRef.current = seek
+
+  const toggleShuffle = useCallback(() => setIsShuffled(s => !s), [])
+
+  const toggleRepeat = useCallback(() => setRepeatMode(m => m === 'off' ? 'all' : m === 'all' ? 'one' : 'off'), [])
 
   // Counter for throttling onTimeUpdate calls
   const timeUpdateCountRef = useRef(0)
@@ -170,7 +343,10 @@ export function PlayerProvider({ children }) {
       setIsPlaying(true)
     }
     const onPause = () => {
-      setIsPlaying(false)
+      // Don't update state if we're about to resume playback (track transition)
+      if (!pendingPlayRef.current) {
+        setIsPlaying(false)
+      }
     }
     const onTimeUpdate = () => {
       setCurrentTime(audio.currentTime)
@@ -179,7 +355,10 @@ export function PlayerProvider({ children }) {
       if (Number.isFinite(audio.duration)) setDuration(audio.duration)
     }
     const onEnded = () => {
-      next()
+      // Don't auto-next if we're in the middle of a manual track transition
+      if (!pendingPlayRef.current) {
+        next()
+      }
     }
     const onError = () => {
       const mediaError = audio.error
@@ -205,11 +384,115 @@ export function PlayerProvider({ children }) {
       audio.pause()
       if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     }
-  }, [next])
+  }, [])
+
+  // Media session integration: sync with Android notification and lock screen.
+  // Listens for native media control events and updates the notification display.
+  const currentTrack = queue[currentIndex] || null
+  const isNativePlatform = typeof Capacitor !== 'undefined' && Capacitor.getPlatform && Capacitor.getPlatform() === 'android'
+
+  // Handle play/pause state changes for notification
+  useEffect(() => {
+    if (!isNativePlatform) return
+
+    if (isPlaying && currentTrack) {
+      startMediaSession().catch(err => console.warn('VYBE MediaSession start failed:', err))
+    } else if (!isPlaying && !currentTrack) {
+      // Stop service when playback fully stops (not just paused)
+      stopMediaSession().catch(err => console.warn('VYBE MediaSession stop failed:', err))
+    }
+  }, [isPlaying, currentTrack, isNativePlatform])
+
+  // Update media session notification when track changes (immediate metadata update)
+  useEffect(() => {
+    if (!isNativePlatform || !currentTrack) return
+
+    updateMediaSessionState({
+      title: currentTrack.title || '',
+      artist: currentTrack.artist || '',
+      albumArt: currentTrack.albumArt || null,
+      playing: isPlaying,
+      position: currentTime,
+      duration: duration || 0,
+      shuffled: isShuffled,
+      repeat: repeatMode
+    }).catch(err => console.warn('VYBE MediaSession updateState failed:', err))
+  }, [currentTrack?.id, isNativePlatform, isPlaying, isShuffled, repeatMode, currentTime, duration])
+
+  // Update position every 500ms for smooth notification progress
+  useEffect(() => {
+    if (!isNativePlatform || !currentTrack || !isPlaying) return
+
+    const interval = setInterval(() => {
+      updateMediaSessionState({
+        title: currentTrack.title || '',
+        artist: currentTrack.artist || '',
+        albumArt: currentTrack.albumArt || null,
+        playing: isPlaying,
+        position: currentTime,
+        duration: duration || 0,
+        shuffled: isShuffled,
+        repeat: repeatMode
+      }).catch(() => {})
+    }, 500)
+    return () => clearInterval(interval)
+  }, [currentTime, isNativePlatform, currentTrack?.id])
+
+  // Set up native media control listeners once
+  // Using refs for callbacks to avoid re-registering when stable functions change
+  useEffect(() => {
+    if (!isNativePlatform) return
+
+    const mediaControlHandler = addMediaSessionListener('mediaControl', (event) => {
+      const action = event.action
+      if (action === 'play') {
+        if (audioRef.current?.paused) {
+          audioRef.current.play().catch((error) => {
+            console.error('VYBE mediaControl play failed:', error.name, error.message)
+            setPlayError(true)
+          })
+        }
+      } else if (action === 'pause') {
+        if (audioRef.current && !audioRef.current.paused) {
+          audioRef.current.pause()
+        }
+      } else if (action === 'next') {
+        // Prevent overlapping transitions from notification taps
+        if (isTransitioningRef.current) return
+        isTransitioningRef.current = true
+        nextRef.current?.()
+          .catch((error) => {
+            console.error('VYBE notification Next failed:', error)
+          })
+          .finally(() => {
+            isTransitioningRef.current = false
+          })
+      } else if (action === 'previous') previousRef.current?.()
+      else if (action === 'shuffle') toggleShuffle()
+      else if (action === 'repeat') toggleRepeat()
+      // Notification updates handled by dedicated effects above
+    }).catch(err => console.warn('VYBE mediaControl listener failed:', err))
+
+    const mediaSeekHandler = addMediaSessionListener('mediaSeek', (event) => {
+      seekRef.current?.(event.position)
+    }).catch(err => console.warn('VYBE mediaSeek listener failed:', err))
+
+    return () => {
+      mediaControlHandler.remove?.()
+      mediaSeekHandler.remove?.()
+    }
+  }, [isNativePlatform, toggleShuffle, toggleRepeat])
+
+  // Sync shuffle/repeat state changes to native notification
+  useEffect(() => {
+    if (!isNativePlatform) return
+
+    updatePlayerState(isShuffled, repeatMode).catch(err => console.warn('VYBE updatePlayerState failed:', err))
+  }, [isNativePlatform, isShuffled, repeatMode])
 
   return (
     <PlayerContext.Provider
-      value={{ queue, currentIndex, isPlaying, currentTime, duration, playError, playTracks, togglePlay, next, previous, seek }}
+      value={{ queue, currentIndex, isPlaying, currentTime, duration, playError, playTracks, togglePlay, next, previous, seek, isShuffled, toggleShuffle, repeatMode, toggleRepeat, getNextTrackIndex }}
     >
       {children}
     </PlayerContext.Provider>

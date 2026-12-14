@@ -2,7 +2,10 @@
 // One database, one object store: "tracks" holds metadata + the audio Blob together.
 
 const DB_NAME = 'vybe-db'
-const DB_VERSION = 2
+const DB_VERSION = 3
+
+// Object store key for history entries
+const HISTORY_STORE = 'history'
 
 export function openDb() {
   return new Promise((resolve, reject) => {
@@ -20,6 +23,9 @@ export function openDb() {
       if (!db.objectStoreNames.contains('playlists')) {
         const store = db.createObjectStore('playlists', { keyPath: 'id' })
         store.createIndex('createdAt', 'createdAt')
+      }
+      if (!db.objectStoreNames.contains(HISTORY_STORE)) {
+        db.createObjectStore(HISTORY_STORE, { keyPath: 'trackId' })
       }
     }
     request.onsuccess = () => resolve(request.result)
@@ -157,40 +163,39 @@ export function isDuplicate(track, existingTracks) {
   )
 }
 
-// Object store key for history entries
-const HISTORY_STORE = 'history'
-
-// Adds or updates a track's last-played timestamp in IndexedDB.
+// Adds or updates a track in the playback history.
 // Keeps only the latest 50 unique tracks, newest-first.
-// If track already exists in history, updates its timestamp.
+// If track already exists, updates its timestamp and track data.
 // If history exceeds 50 entries, removes oldest entries.
-export async function addTrackToHistory(trackId, title, artist, timestamp) {
+export async function addTrackToHistory(track) {
   const db = await openDb()
   try {
     const tx = db.transaction(HISTORY_STORE, 'readwrite')
     const store = tx.objectStore(HISTORY_STORE)
 
-    // Check if this track already has a history entry
-    const existingRequest = await requestAsPromise(store.get(trackId))
-    const existing = existingRequest
-
-    if (existing) {
-      // Update existing entry's timestamp
-      existing.lastPlayed = timestamp
-      await requestAsPromise(store.put(existing))
-    } else {
-      // Create new entry
-      await requestAsPromise(store.put({ trackId, title, artist, lastPlayed: timestamp }))
+    const timestamp = Date.now()
+    const historyEntry = {
+      trackId: track.id,
+      title: track.title,
+      artist: track.artist,
+      lastPlayed: timestamp,
+      // Store minimal data needed to play the track
+      blob: track.blob,
+      duration: track.duration,
+      sourceUri: track.sourceUri,
+      sourceName: track.sourceName,
     }
+
+    // Put creates new or replaces existing (same trackId = same track)
+    await requestAsPromise(store.put(historyEntry))
 
     // Enforce max 50 entries: get all, sort by lastPlayed descending, keep top 50
     const allRequest = await requestAsPromise(store.getAll())
     const all = allRequest
     const sorted = all.sort((a, b) => b.lastPlayed - a.lastPlayed)
-    const toKeep = sorted.slice(0, 50)
+    const toDelete = sorted.slice(50).map((entry) => entry.trackId)
 
     // Delete entries beyond the 50 most recent
-    const toDelete = sorted.slice(50).map((entry) => entry.trackId)
     for (const id of toDelete) {
       await requestAsPromise(store.delete(id))
     }

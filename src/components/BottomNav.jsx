@@ -42,11 +42,20 @@ function BottomNav({ activeTab, onTabChange }) {
               onClick={() => onTabChange(tab.id)}
               aria-current={active ? 'page' : undefined}
               className={`flex flex-1 flex-col items-center gap-0.5 pt-2.5 pb-2 text-[11px] font-medium ${
-                active ? 'text-glow' : 'text-mute'
+                active ? 'text-glow glow-neon' : 'text-mute'
               }`}
             >
               {ICONS[tab.id]}
-              <span>{tab.label}</span>
+              <span className={`font-tech uppercase tracking-wider ${active ? 'text-glow' : ''}`}>
+                {tab.label}
+              </span>
+              {/* Active-channel indicator — thin lime bar under the label */}
+              <span
+                aria-hidden="true"
+                className={`h-0.5 w-6 rounded-full transition-colors ${
+                  active ? 'bg-glow' : 'bg-transparent'
+                }`}
+              />
             </button>
           )
         })}

@@ -30,6 +30,7 @@ public class AudioPickerPlugin extends Plugin {
 
     private ActivityResultLauncher<Intent> filePickerLauncher;
     private ActivityResultLauncher<String> permissionLauncher;
+    private ActivityResultLauncher<Intent> settingsLauncher;
     private PluginCall pendingCall;
     private PluginCall pendingPermissionCall;
 
@@ -54,6 +55,32 @@ public class AudioPickerPlugin extends Plugin {
             granted -> {
                 if (pendingPermissionCall == null) return;
                 if (granted) {
+                    queryMediaStore(pendingPermissionCall);
+                } else {
+                    // Permission denied - check if permanently denied ("Don't ask again")
+                    // shouldShowRequestPermissionRationale returns false when permission is
+                    // granted, or when "Don't ask again" was selected
+                    if (!shouldShowPermissionRationale()) {
+                        // User has permanently denied - needs to go to settings
+                        JSObject result = new JSObject();
+                        result.put("granted", false);
+                        result.put("files", new JSArray());
+                        result.put("needsRationale", true);
+                        pendingPermissionCall.resolve(result);
+                    } else {
+                        // User can be asked again - just deny for now
+                        pendingPermissionCall.resolve(new JSObject().put("granted", false).put("files", new JSArray()));
+                    }
+                }
+                pendingPermissionCall = null;
+            }
+        );
+        settingsLauncher = getActivity().registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (pendingPermissionCall == null) return;
+                // Check if permission is now granted after user went to settings
+                if (hasAudioPermission()) {
                     queryMediaStore(pendingPermissionCall);
                 } else {
                     pendingPermissionCall.resolve(new JSObject().put("granted", false).put("files", new JSArray()));
@@ -85,6 +112,21 @@ public class AudioPickerPlugin extends Plugin {
     public void discoverAudioFiles(PluginCall call) {
         if (hasAudioPermission()) {
             queryMediaStore(call);
+            return;
+        }
+        // Check if user has permanently denied ("Don't ask again")
+        // shouldShowRequestPermissionRationale returns false when:
+        // - permission is granted (but we know it's not from the outer check)
+        // - user selected "Don't ask again" (need to go to settings)
+        // It returns true when permission is denied but can be asked again
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !shouldShowPermissionRationale()) {
+            // User previously denied and selected "Don't ask again"
+            // JS needs to guide them to settings
+            JSObject result = new JSObject();
+            result.put("granted", false);
+            result.put("files", new JSArray());
+            result.put("needsRationale", true);
+            call.resolve(result);
             return;
         }
         pendingPermissionCall = call;
@@ -132,6 +174,15 @@ public class AudioPickerPlugin extends Plugin {
             == PackageManager.PERMISSION_GRANTED;
     }
 
+    // Check if we should show a rationale for requesting permission
+    // (returns false if "Don't ask again" was selected or on older Android versions)
+    private boolean shouldShowPermissionRationale() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return false;
+        }
+        return getActivity().shouldShowRequestPermissionRationale(getAudioPermission());
+    }
+
     private String getAudioPermission() {
         // Android 13+ uses READ_MEDIA_AUDIO; older versions use READ_EXTERNAL_STORAGE.
         return Build.VERSION.SDK_INT >= 33
@@ -151,10 +202,9 @@ public class AudioPickerPlugin extends Plugin {
             MediaStore.Audio.Media.SIZE,
             MediaStore.Audio.Media.DATE_MODIFIED
         };
-        // Only music files in MP3/M4A containers.
-        String selection = MediaStore.Audio.Media.IS_MUSIC + " != 0 AND " +
-            MediaStore.Audio.Media.MIME_TYPE + " IN (?, ?)";
-        String[] selectionArgs = {"audio/mpeg", "audio/mp4"};
+        // Query all music files (IS_MUSIC=1 includes mp3, m4a, wav, flac, ogg, etc.)
+        String selection = MediaStore.Audio.Media.IS_MUSIC + " != 0";
+        String[] selectionArgs = {};
 
         try (Cursor cursor = getActivity().getContentResolver().query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -213,6 +263,14 @@ public class AudioPickerPlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("files", files);
         pendingCall.resolve(result);
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        Uri uri = Uri.fromParts("package", getActivity().getPackageName(), null);
+        intent.setData(uri);
+        settingsLauncher.launch(intent);
     }
 
     private JSObject createFileObject(Uri uri) {

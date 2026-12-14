@@ -5,7 +5,7 @@ import AlbumListPage from './AlbumListPage.jsx'
 import { listTracks, deleteTrack as dbDeleteTrack, addTrack as dbAddTrack, updateTracks, isDuplicate } from '../lib/db.js'
 import { formatDuration, trackFromMediaStore, correctTracks } from '../lib/metadata.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
-import { discoverAudioFiles } from '../plugins/AudioPicker.js'
+import { discoverAudioFiles, openAppSettings } from '../plugins/AudioPicker.js'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 import { useFavoritesContext } from '../lib/useFavorites.jsx'
 import { SORT_OPTIONS, sortTracks, filterTracks } from '../lib/library.js'
@@ -42,14 +42,14 @@ const TrashIcon = () => (
 
 // Heart icon for favorites (outlined = not favorited)
 const HeartIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
     <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
   </svg>
 )
 
 // Heart icon for favorites (filled = favorited)
-const HeartFilledIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+const HeartFilledIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={`h-4 w-4 flex-none ${className || ''}`}>
     <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
   </svg>
 )
@@ -60,6 +60,7 @@ function LibraryPage() {
   const [loaded, setLoaded] = useState(false)
   const [storageError, setStorageError] = useState(false)
   const [status, setStatus] = useState('')
+  const [needsPermission, setNeedsPermission] = useState(false)
   const { playTracks, currentIndex, queue } = usePlayer()
   const [showPlaylistPicker, setShowPlaylistPicker] = useState(false)
   const [trackToAdd, setTrackToAdd] = useState(null)
@@ -160,19 +161,23 @@ function LibraryPage() {
     async function init() {
       if (cancelled) return
       console.log('[VYBE] Checking for native AudioPicker plugin...')
-      if (!window.Capacitor?.Plugins?.AudioPicker) {
-        console.log('[VYBE] AudioPicker plugin not found, skipping device discovery')
-        return
-      }
 
       try {
         const result = await discoverAudioFiles()
         if (cancelled) return
 
         if (!result.granted) {
-          setStatus('Allow "Music and audio" permission to see your device songs.')
+          setNeedsPermission(true)
+          if (result.needsRationale) {
+            setStatus('Permission denied. Open app settings to enable "Music and audio".')
+          } else {
+            setStatus('Allow "Music and audio" permission to see your device songs.')
+          }
           return
         }
+
+        setNeedsPermission(false)
+        setStatus('')
 
         const existing = await listTracks()
         if (cancelled) return
@@ -217,7 +222,7 @@ function LibraryPage() {
 
   return (
     <>
-      <Header title="Library" subtitle="Everything on your device" />
+      <Header title="Library" subtitle="Digital Frequency — Everything on your device" signalDot />
 
       {/* Sub-tab navigation */}
       <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
@@ -226,25 +231,57 @@ function LibraryPage() {
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
-            className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${
+            className={`flex-1 py-2 text-sm font-tech uppercase tracking-wider rounded-lg transition-colors ${
               activeTab === tab
-                ? 'bg-glow text-night'
-                : 'text-mute hover:text-bright hover:bg-panel'
+                ? 'bg-glow text-night glow-neon'
+                : 'text-pulse/70 hover:text-bright hover:bg-panel'
             }`}
           >
-            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            {tab}
           </button>
         ))}
       </div>
 
       {storageError && (
-        <p className="px-4 pb-4 text-sm text-mute">Storage not available on this device.</p>
+        <p className="px-4 pb-4 text-sm font-tech text-pulse/90 uppercase tracking-wider">
+          storage not available
+        </p>
+      )}
+
+      {/* Permission required dialog */}
+      {needsPermission && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+          <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+            <p className="mb-4 text-sm font-tech text-bright text-center uppercase tracking-wider">
+              enable "music and audio" permission to scan device tracks
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setNeedsPermission(false)}
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
+              >
+                cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await openAppSettings()
+                  setNeedsPermission(false)
+                }}
+                className="flex-1 rounded-lg bg-glow px-3 py-2 text-sm text-night font-tech uppercase tracking-wider"
+              >
+                open settings
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Confirmation snackbar */}
       {showAddConfirm && (
-        <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm">
-          Track added to playlist!
+        <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm font-tech uppercase tracking-wider">
+          track added
         </div>
       )}
 
@@ -252,8 +289,8 @@ function LibraryPage() {
       {showDeleteMenuConfirm && trackToDeleteMenu && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
           <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
-            <p className="mb-4 text-sm text-bright">
-              Delete "{trackToDeleteMenu.title}"?
+            <p className="mb-4 text-sm font-tech text-bright uppercase tracking-wider">
+              delete "{trackToDeleteMenu.title}"?
             </p>
             <div className="flex gap-2">
               <button
@@ -263,27 +300,27 @@ function LibraryPage() {
                   setTrackToDeleteMenu(null)
                   setOpenMenuTrackId(null)
                 }}
-                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
               >
-                Cancel
+                cancel
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteMenuTrack}
-                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-semibold"
+                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-tech uppercase tracking-wider"
               >
-                Delete
+                delete
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {loaded && !storageError && !hasTracks && (
+      {loaded && !storageError && !hasTracks && !needsPermission && (
         <div className="flex flex-col items-center gap-4 px-4 pt-4">
-          <p className="text-lg font-semibold text-bright">No music yet</p>
-          <p className="text-center text-sm text-mute">
-            Your library will show here once music is discovered on your device.
+          <p className="text-lg font-tech text-bright uppercase tracking-wider">no signal yet</p>
+          <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+            device tracks appear here once discovered
           </p>
         </div>
       )}
@@ -300,7 +337,7 @@ function LibraryPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search title, artist, album"
               aria-label="Search library"
-              className="min-w-0 flex-1 rounded-lg border border-edge bg-panel2 px-3 py-2 text-sm text-bright placeholder:text-mute focus:outline-none focus:ring-2 focus:ring-glow"
+              className="font-tech min-w-0 flex-1 rounded-lg border border-edge bg-panel2 px-3 py-2 text-sm text-bright placeholder:text-mute focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
             />
             <button
               type="button"
@@ -314,26 +351,42 @@ function LibraryPage() {
                 setOpenMenuTrackId(null)
                 setOpenSortMenu(!openSortMenu)
               }}
-              className={`flex-none rounded-lg border border-edge p-2 focus:outline-none focus:ring-2 focus:ring-glow ${openSortMenu ? 'text-glow' : 'text-mute hover:text-bright'}`}
+              className={`flex-none rounded-lg border border-edge p-2 font-tech text-[11px] uppercase tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow ${openSortMenu ? 'text-glow glow-neon' : 'text-mute hover:text-bright'}`}
               aria-label="Sort songs"
               aria-expanded={openSortMenu}
             >
-              <ArrowUpDownIcon />
+              {openSortMenu ? 'Applied: ' : 'Sort'}
             </button>
+            {openSortMenu && (
+              <span
+                aria-hidden="true"
+                className="font-tech flex-none rounded bg-pulse/10 px-2 py-2 text-[11px] text-pulse uppercase tracking-wider"
+              >
+                {(() => {
+                  const currentSort = SORT_OPTIONS.find(s => s.id === sortId)
+                  return currentSort ? currentSort.label : 'Recent'
+                })()}
+              </span>
+            )}
           </div>
 
           {visibleTracks.length === 0 && (
-            <p className="mb-4 text-center text-sm text-mute">No songs match your search.</p>
+            <p className="mb-4 text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+              no matching signal
+            </p>
           )}
 
           {/* Track list with ellipsis menu */}
-          <ul className="space-y-3 min-w-0">
+          <ul className="space-y-3 min-w-0 pt-3">
             {visibleTracks.map((track, index) => {
               const playingThis = queue[currentIndex]?.id === track.id
               const isMenuOpen = openMenuTrackId === track.id
 
               return (
-                <li key={track.id} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden">
+                <li
+                  key={track.id}
+                  className="flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden hover:bg-panel3/50 transition-colors duration-150"
+                >
                   <button
                     type="button"
                     onClick={() => playTracks(visibleTracks, index)}
@@ -341,14 +394,16 @@ function LibraryPage() {
                   >
                     <div className="flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow' : 'text-bright'}`}>
+                      <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow glow-neon' : 'text-bright'}`}>
                         {track.title}
                       </p>
-                      <p className="truncate text-xs text-mute">
+                      <p className="truncate text-xs font-tech text-pulse/90 uppercase tracking-wider">
                         {track.artist} · {track.album}
                       </p>
                     </div>
-                    <span className="flex-none text-xs text-mute">{formatDuration(track.duration)}</span>
+                    <span className="font-tech flex-none text-[11px] text-pulse/90 uppercase tracking-wider">
+                      {formatDuration(track.duration)}
+                    </span>
                   </button>
 
                   <button
@@ -365,7 +420,7 @@ function LibraryPage() {
                       setOpenMenuTrackId(isMenuOpen ? null : track.id)
                       setOpenSortMenu(false)
                     }}
-                    className="flex-none rounded-full p-2 text-mute hover:bg-edge focus:outline-none focus:ring-2 focus:ring-glow"
+                    className="flex-none rounded-full p-2 text-mute hover:bg-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
                     aria-label="More options"
                   >
                     <EllipsisIcon />
@@ -398,9 +453,10 @@ function LibraryPage() {
                       }
                       setOpenMenuTrackId(null)
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
+                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                    aria-label={`Add ${openMenuTrackId ? 'track' : 'track'} to playlist`}
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
                     </svg>
                     <span className="whitespace-nowrap block">Add to playlist</span>
@@ -414,9 +470,10 @@ function LibraryPage() {
                       }
                       setOpenMenuTrackId(null)
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
+                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                    aria-label={isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
                   >
-                    {isFavorite(openMenuTrackId) ? <HeartFilledIcon /> : <HeartIcon />}
+                    {isFavorite(openMenuTrackId) ? <HeartFilledIcon className="text-glow" /> : <HeartIcon />}
                     <span className="whitespace-nowrap block">
                       {isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
                     </span>
@@ -478,13 +535,13 @@ function LibraryPage() {
           {showPlaylistPicker && trackToAdd && (
             <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
               <div className="max-h-[85dvh] overflow-y-auto bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
-                <p className="mb-3 text-base font-semibold text-bright break-words">
-                  Add "{trackToAdd.title}" to:
+                <p className="mb-3 text-base font-tech text-bright break-words uppercase tracking-wider">
+                  add "{trackToAdd.title}" to:
                 </p>
 
                 {playlists.length === 0 ? (
-                  <p className="text-center text-sm text-mute mb-3">
-                    No playlists yet. Create one from the Playlists page.
+                  <p className="text-center text-sm font-tech text-pulse/90 mb-3 uppercase tracking-wider">
+                    no playlists yet. create one from the playlists page.
                   </p>
                 ) : (
                   <ul className="mb-3 space-y-2 min-w-0 w-full max-h-64 overflow-y-auto">
@@ -509,9 +566,9 @@ function LibraryPage() {
                   <button
                     type="button"
                     onClick={() => setShowPlaylistPicker(false)}
-                    className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
+                    className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
                   >
-                    Cancel
+                    cancel
                   </button>
                 </div>
               </div>
@@ -524,9 +581,9 @@ function LibraryPage() {
         <div className="mt-4 px-4 min-w-0 overflow-x-hidden">
           {favoriteTracks.length === 0 ? (
             <div className="flex flex-col items-center gap-4 px-4 pt-4">
-              <p className="text-lg font-semibold text-bright">No favorites yet</p>
-              <p className="text-center text-sm text-mute">
-                Tap the three-dot menu on any song to add it here.
+              <p className="text-lg font-tech text-bright uppercase tracking-wider">no favorites yet</p>
+              <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+                tap the three-dot menu on any song to add it here
               </p>
             </div>
           ) : (
@@ -534,23 +591,26 @@ function LibraryPage() {
               <button
                 type="button"
                 onClick={() => playTracks(favoriteTracks, 0)}
-                className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-semibold text-night transition-all"
+                className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-tech uppercase tracking-wider text-night transition-all glow-neon"
               >
                 <div className="h-5 w-5">
                   <svg viewBox="0 0 24 24" fill="currentColor" className="h-full w-full">
                     <polygon points="6,4 6,20 16,12 6,4" />
                   </svg>
                 </div>
-                Play all
+                play all
               </button>
 
-              <ul className="space-y-3 min-w-0">
+              <ul className="space-y-3 min-w-0 pt-3">
                 {favoriteTracks.map((track, index) => {
                   const playingThis = queue[currentIndex]?.id === track.id
                   const isMenuOpen = openMenuTrackId === track.id
 
                   return (
-                    <li key={track.id} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden">
+                    <li
+                      key={track.id}
+                      className="flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden hover:bg-panel3/50 transition-colors duration-150"
+                    >
                       <button
                         type="button"
                         onClick={() => playTracks(favoriteTracks, index)}
@@ -558,14 +618,16 @@ function LibraryPage() {
                       >
                         <div className="flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
                         <div className="min-w-0 flex-1">
-                          <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow' : 'text-bright'}`}>
+                          <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow glow-neon' : 'text-bright'}`}>
                             {track.title}
                           </p>
-                          <p className="truncate text-xs text-mute">
+                          <p className="truncate text-xs font-tech text-pulse/90 uppercase tracking-wider">
                             {track.artist} · {track.album}
                           </p>
                         </div>
-                        <span className="flex-none text-xs text-mute">{formatDuration(track.duration)}</span>
+                        <span className="font-tech flex-none text-[11px] text-pulse/90 uppercase tracking-wider">
+                      {formatDuration(track.duration)}
+                    </span>
                       </button>
 
                       <button
@@ -581,7 +643,7 @@ function LibraryPage() {
                           setOpenMenuTrackId(isMenuOpen ? null : track.id)
                           setOpenSortMenu(false)
                         }}
-                        className="flex-none rounded-full p-2 text-mute hover:bg-edge focus:outline-none focus:ring-2 focus:ring-glow"
+                        className="flex-none rounded-full p-2 text-mute hover:bg-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
                         aria-label="More options"
                       >
                         <EllipsisIcon />
@@ -630,10 +692,11 @@ function LibraryPage() {
                           }
                           setOpenMenuTrackId(null)
                         }}
-                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
+                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                        aria-label={isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
                       >
-                        <HeartFilledIcon />
-                        <span className="whitespace-nowrap block">Remove from favorites</span>
+                        <HeartFilledIcon className="text-glow" />
+                        <span className="whitespace-nowrap block text-glow">Remove from favorites</span>
                       </button>
                       <hr className="border-edge/30 my-1" />
                       <button

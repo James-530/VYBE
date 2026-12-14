@@ -10,6 +10,7 @@ const MediaSessionPlugin = Capacitor.registerPlugin('MediaSession', {
     start: () => Promise.resolve(),
     stop: () => Promise.resolve(),
     updateState: () => Promise.resolve(),
+    updatePlayerState: () => Promise.resolve(),
     addListener: () => Promise.resolve({ remove: () => {} })
   })
 })
@@ -34,6 +35,12 @@ export async function stopMediaSession() {
 export async function updateMediaSessionState(state) {
   const plugin = getPlugin()
   if (plugin) await plugin.updateState(state)
+}
+
+// Update shuffle/repeat state on the native plugin.
+export async function updatePlayerState(isShuffled, repeatMode) {
+  const plugin = getPlugin()
+  if (plugin) await plugin.updatePlayerState({ shuffled: isShuffled, repeat: repeatMode })
 }
 
 // Listen for native controls ("mediaControl", "mediaSeek"). Returns a

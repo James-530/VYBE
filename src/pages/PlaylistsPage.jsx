@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import Header from '../components/Header.jsx'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 
@@ -6,6 +6,15 @@ import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 const PlusIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
     <path d="M12 5v14M5 12h14" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
+// Three-dot ellipsis icon (filled)
+const EllipsisIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
   </svg>
 )
 
@@ -24,6 +33,29 @@ function PlaylistsPage({ onPlaylistTap }) {
   const inputRef = useRef(null)
   const modalRef = useRef(null)
   const { create, delete: deletePlaylist, playlists, loaded } = usePlaylistsContext()
+
+  // Dropdown menu state (following LibraryPage pattern)
+  const [openMenuPlaylistId, setOpenMenuPlaylistId] = useState(null)
+  const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
+  const buttonRefs = useRef(new Map())
+  const menuRef = useRef(null)
+
+  // Close menu when clicking outside (but not on the menu itself)
+  const handleClickOutside = useCallback((e) => {
+    if (openMenuPlaylistId === null) return
+    if (menuRef.current && menuRef.current.contains(e.target)) return
+    const buttonEl = buttonRefs.current.get(openMenuPlaylistId)
+    if (buttonEl && !buttonEl.contains(e.target)) {
+      setOpenMenuPlaylistId(null)
+    }
+  }, [openMenuPlaylistId])
+
+  useEffect(() => {
+    if (openMenuPlaylistId !== null) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [openMenuPlaylistId, handleClickOutside])
 
   // Focus input when modal opens
   useEffect(() => {
@@ -85,61 +117,83 @@ function PlaylistsPage({ onPlaylistTap }) {
 
   return (
     <>
-      <Header title="Playlists" subtitle="Your collections" />
+      <Header
+        title="Playlists"
+        subtitle="Digital Frequency — Your collections"
+        signalDot
+      />
 
       {!loaded && (
         <div className="px-4 pt-4">
-          <p className="text-sm text-mute">Loading...</p>
+          <p className="text-sm font-tech text-pulse/90 uppercase tracking-wider">
+            initializing...
+          </p>
         </div>
       )}
 
       {loaded && (
-        <div className="space-y-3 px-5">
+        <div className="space-y-3 px-5 pt-3">
           <button
             type="button"
             onClick={() => setShowNewPlaylist(true)}
-            className="w-full rounded-xl border border-dashed border-edge py-4 font-semibold text-glow"
+            className="w-full rounded-xl border border-dashed border-edge py-4 font-tech text-glow uppercase tracking-wider"
           >
             <span className="flex items-center justify-center gap-2">
               <PlusIcon />
-              + New playlist
+              + new playlist
             </span>
           </button>
 
           {playlists.length === 0 ? (
             <div className="flex flex-col items-center gap-4 pt-8">
-              <p className="text-center text-sm text-mute">
-                No playlists yet. Create your first playlist!
+              <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+                no signal received yet
               </p>
             </div>
           ) : (
-            playlists.map((pl) => (
-              <div key={pl.id} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-4 py-4">
-                <button
-                  type="button"
-                  className="flex-1 flex items-center gap-3 text-left"
-                  onClick={() => onPlaylistTap?.(pl.id)}
+            playlists.map((pl) => {
+              const isMenuOpen = openMenuPlaylistId === pl.id
+              return (
+                <div
+                  key={pl.id}
+                  className="flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-4 py-4 overflow-hidden hover:bg-panel3/50 transition-colors duration-150"
                 >
-                  <div className="h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge" />
-                  <div>
-                    <p className="font-semibold text-bright truncate">{pl.name}</p>
-                    <p className="text-xs text-mute">{pl.trackIds?.length || 0} songs</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setPlaylistToDelete(pl)
-                    setShowDeleteConfirm(true)
-                  }}
-                  className="flex-none rounded-full p-2 text-mute hover:bg-edge focus:outline-none focus:ring-2 focus:ring-glow"
-                  aria-label="Delete playlist"
-                >
-                  <TrashIcon />
-                </button>
-              </div>
-            ))
+                  <button
+                    type="button"
+                    className="flex-1 flex items-center gap-3 text-left"
+                    onClick={() => onPlaylistTap?.(pl.id)}
+                  >
+                    <div className="relative h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge overflow-hidden">
+                      <div className="absolute inset-0 grid-texture opacity-20" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-tech text-bright truncate text-base">{pl.name}</p>
+                      <p className="text-xs font-tech text-pulse/90 uppercase tracking-wider">
+                        {pl.trackIds?.length || 0} tracks
+                      </p>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    ref={(el) => {
+                      buttonRefs.current.set(pl.id, el)
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      // Menu is 192px wide (w-48); keep it on screen, aligned to button's right edge
+                      const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
+                      setMenuPosition({ left, top: rect.bottom + 8 })
+                      setOpenMenuPlaylistId(isMenuOpen ? null : pl.id)
+                    }}
+                    className="flex-none rounded-full p-2 text-pulse/70 hover:text-glow hover:bg-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                    aria-label="More options"
+                  >
+                    <EllipsisIcon />
+                  </button>
+                </div>
+              )
+            })
           )}
         </div>
       )}
@@ -154,8 +208,8 @@ function PlaylistsPage({ onPlaylistTap }) {
             aria-modal="true"
             aria-labelledby="new-playlist-title"
           >
-            <h2 id="new-playlist-title" className="mb-4 text-base font-semibold text-bright">
-              Create Playlist
+            <h2 id="new-playlist-title" className="mb-4 text-base font-tech text-bright uppercase tracking-wider">
+              create playlist
             </h2>
 
             <div className="mb-4">
@@ -179,17 +233,17 @@ function PlaylistsPage({ onPlaylistTap }) {
                   }
                 }}
                 placeholder="Playlist name"
-                className="w-full rounded-lg bg-panel px-3 py-2 text-sm text-bright outline-none focus:ring-2 focus:ring-glow"
+                className="w-full rounded-lg bg-panel px-3 py-2 font-tech text-bright outline-none focus-visible:ring-2 focus-visible:ring-glow"
                 aria-invalid={newPlaylistName.trim() === '' && showNewPlaylist}
               />
               {newPlaylistName.trim() === '' && showNewPlaylist && (
-                <p className="mt-1 text-xs text-mute" role="alert">
-                  Name cannot be empty
+                <p className="mt-1 text-xs font-tech text-pulse/90 uppercase tracking-wider" role="alert">
+                  name cannot be empty
                 </p>
               )}
               {playlists.some(pl => pl.name.toLowerCase() === newPlaylistName.trim().toLowerCase()) && newPlaylistName.trim() !== '' && (
-                <p className="mt-1 text-xs text-mute" role="alert">
-                  A playlist with this name already exists
+                <p className="mt-1 text-xs font-tech text-pulse/90 uppercase tracking-wider" role="alert">
+                  a playlist with this name already exists
                 </p>
               )}
             </div>
@@ -201,29 +255,62 @@ function PlaylistsPage({ onPlaylistTap }) {
                   setShowNewPlaylist(false)
                   setNewPlaylistName('')
                 }}
-                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
               >
-                Cancel
+                cancel
               </button>
               <button
                 type="button"
                 onClick={handleCreatePlaylist}
                 disabled={newPlaylistName.trim() === '' || playlists.some(pl => pl.name.toLowerCase() === newPlaylistName.trim().toLowerCase())}
-                className="flex-1 rounded-lg bg-glow px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed text-night font-semibold"
+                className="flex-1 rounded-lg bg-glow px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed text-night font-tech uppercase tracking-wider"
               >
-                Create
+                create
               </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* Dropdown menu overlay (fixed position, outside cards) */}
+      {openMenuPlaylistId !== null && (
+        (() => {
+          const { left, top } = menuPosition
+          const menuHeight = 80 // approx height of menu with padding
+          const openUpwards = top + menuHeight > window.innerHeight
+          const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
+          return (
+            <div
+              ref={menuRef}
+              className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+              style={{ left, top: dropdownTop }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const pl = playlists.find(p => p.id === openMenuPlaylistId)
+                  if (pl) {
+                    setPlaylistToDelete(pl)
+                    setShowDeleteConfirm(true)
+                  }
+                  setOpenMenuPlaylistId(null)
+                }}
+                className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
+              >
+                <TrashIcon />
+                <span className="truncate block">Delete</span>
+              </button>
+            </div>
+          )
+        })()
+      )}
+
       {/* Delete Confirm Modal */}
       {showDeleteConfirm && playlistToDelete && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
           <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
-            <p className="mb-4 text-sm text-bright">
-              Delete "{playlistToDelete.name}"?
+            <p className="mb-4 text-sm font-tech text-bright uppercase tracking-wider">
+              delete "{playlistToDelete.name}"?
             </p>
             <div className="flex gap-2">
               <button
@@ -232,16 +319,16 @@ function PlaylistsPage({ onPlaylistTap }) {
                   setShowDeleteConfirm(false)
                   setPlaylistToDelete(null)
                 }}
-                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
               >
-                Cancel
+                cancel
               </button>
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-semibold"
+                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-tech uppercase tracking-wider"
               >
-                Delete
+                delete
               </button>
             </div>
           </div>

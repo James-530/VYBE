@@ -1,33 +1,48 @@
 // Web-side wrapper for the native AudioPicker plugin
-// Uses window.Capacitor for Live Reload compatibility (native bridge injected directly)
-const getWindowCapacitor = () => window.Capacitor
+import { Capacitor } from '@capacitor/core'
 
-function getPlugins() {
-  const winCap = getWindowCapacitor()
-  return winCap?.Plugins ?? {}
-}
+// Prevent duplicate plugin registration during Vite HMR
+// Check if already registered before defining
+const AudioPickerPlugin = Capacitor.Plugins?.AudioPicker
+  ? Capacitor.Plugins.AudioPicker
+  : Capacitor.registerPlugin('AudioPicker', {
+  web: () => Promise.resolve({
+    pickAudioFiles: () => Promise.resolve({ files: [] }),
+    discoverAudioFiles: () => Promise.resolve({ granted: false, files: [] }),
+    readAudioUri: ({ uri }) => {
+      console.log('[VYBE] readAudioUri: web fallback for', uri)
+      return fetch(uri)
+        .then(r => r.blob())
+        .then(blob => {
+          const reader = new FileReader()
+          return new Promise((resolve, reject) => {
+            reader.onload = () => {
+              const base64 = reader.result.split(',')[1]
+              const mimeType = blob.type || 'audio/mpeg'
+              resolve({ data: base64, mimeType })
+            }
+            reader.onerror = () => reject(reader.error)
+            reader.readAsDataURL(blob)
+          })
+        })
+    }
+  })
+})
 
 // Check if the native AudioPicker plugin is available.
-// On Android APK, the plugin is registered in Capacitor.Plugins immediately.
-// On Live Reload, the plugin may appear later, so we also check the bridge.
+// On Android APK, the plugin is registered via registerPlugin().
+// On web or Live Reload, we have the web implementation.
 async function hasNativePlugin() {
-  const plugins = getPlugins()
-  // Check if plugin is already registered (Android APK case)
-  if (plugins?.AudioPicker) return true
-  // Check for Live Reload bridge (plugin not yet registered but bridge is ready)
-  const winCap = getWindowCapacitor()
-  const hasBridge = !!(winCap?.androidBridge ?? winCap?.webkit?.messageHandlers?.bridge)
-  return hasBridge
+  // Check if the native plugin exists directly (works on Android APK)
+  // Use Capacitor.Plugins.AudioPicker instead of isNativePlatform()
+  // because isNativePlatform() can incorrectly return false on Android
+  return !!window.Capacitor?.Plugins?.AudioPicker
 }
 
-// Use the native plugin if available; otherwise fall back to web file picker.
-// Does NOT wait for platform detection — uses plugin existence as the gate.
 export async function pickAudioFiles() {
   if (await hasNativePlugin()) {
-    const plugin = getPlugins().AudioPicker
-    if (plugin) {
-      return plugin.pickAudioFiles()
-    }
+    console.log('[VYBE] pickAudioFiles: using native plugin')
+    return AudioPickerPlugin.pickAudioFiles()
   }
 
   // Fallback for web/desktop - use HTML file input
@@ -36,13 +51,10 @@ export async function pickAudioFiles() {
 
 // Android-only: discover device music via MediaStore. Web returns nothing.
 export async function discoverAudioFiles() {
-  // Check if native plugin is available immediately (Android APK case)
-  const winCap = getWindowCapacitor()
-  const plugins = winCap?.Plugins ?? {}
-  if (plugins?.AudioPicker) {
-    console.log('[VYBE] Calling native discoverAudioFiles (plugin available)')
+  if (await hasNativePlugin()) {
+    console.log('[VYBE] Calling native discoverAudioFiles')
     try {
-      const result = await plugins.AudioPicker.discoverAudioFiles()
+      const result = await AudioPickerPlugin.discoverAudioFiles()
       console.log('[VYBE] Native result:', result)
       return result
     } catch (e) {
@@ -51,74 +63,45 @@ export async function discoverAudioFiles() {
     }
   }
 
-  // For Live Reload or desktop: wait for plugin or return empty
-  const plugin = await getAudioPickerPlugin()
-  if (plugin) {
-    console.log('[VYBE] Calling native discoverAudioFiles (plugin loaded)')
-    try {
-      const result = await plugin.discoverAudioFiles()
-      console.log('[VYBE] Native result:', result)
-      return result
-    } catch (e) {
-      console.error('[VYBE] Native call failed:', e)
-      throw e
-    }
-  }
-
-  console.log('[VYBE] Not on native platform or plugin unavailable, returning empty')
+  console.log('[VYBE] Not on native platform, returning empty')
   return { granted: false, files: [] }
 }
 
-// Wait for plugin to be available in Live Reload mode
-async function getAudioPickerPlugin(maxWaitMs = 3000) {
-  const start = Date.now()
-
-  // First, check if we already have a native bridge (works even in Live Reload)
-  if (await hasNativePlugin()) {
-    return getPlugins().AudioPicker
-  }
-
-  // Poll for plugin availability in Live Reload mode
-  while (Date.now() - start < maxWaitMs) {
-    const plugin = getPlugins().AudioPicker
-    if (plugin) {
-      console.log('[VYBE] AudioPicker plugin available after', Date.now() - start, 'ms')
-      return plugin
+// Open app settings page so user can enable "Music and audio" permission
+// Returns true if successful, false if not available (web fallback)
+export async function openAppSettings() {
+  // Check if we're on a native platform that actually implements this method
+  // hasNativePlugin() returns true for web fallback too, so we explicitly check platform
+  const isNative = await hasNativePlugin() && window.Capacitor?.isNativePlatform()
+  if (isNative) {
+    console.log('[VYBE] Opening app settings')
+    try {
+      return await AudioPickerPlugin.openAppSettings()
+    } catch (e) {
+      console.error('[VYBE] openAppSettings failed:', e)
+      return false
     }
-    await new Promise(resolve => setTimeout(resolve, 50))
   }
-
-  console.log('[VYBE] AudioPicker plugin not available after', maxWaitMs, 'ms')
-  return null
+  console.log('[VYBE] openAppSettings: not on native platform or method unavailable')
+  // On web or non-native platforms, show a user-friendly message
+  if (typeof window !== 'undefined' && window.alert) {
+    window.alert('To enable "Music and audio" permission:\n\nSettings → Apps → VYBE → Permissions → Music and audio')
+  }
+  return false
 }
 
 // Read a MediaStore content:// URI through the native bridge.
 // WebView fetch() cannot access MediaStore URIs directly.
 export async function readAudioUri(uri) {
-  // Use native plugin if available immediately (Android APK case)
-  const winCap = getWindowCapacitor()
-  const plugins = winCap?.Plugins ?? {}
-  if (plugins?.AudioPicker) {
-    console.log('[VYBE] readAudioUri: using native plugin (APK)')
+  if (await hasNativePlugin()) {
+    console.log('[VYBE] readAudioUri: using native plugin')
     try {
-      const result = await plugins.AudioPicker.readAudioUri({ uri })
+      const result = await AudioPickerPlugin.readAudioUri({ uri })
       console.log('[VYBE] readAudioUri: native result, data length:', result.data?.length ?? 'none', 'mimeType:', result.mimeType)
       return base64ToBlob(result.data, result.mimeType)
     } catch (error) {
       console.error('[VYBE] readAudioUri: native plugin failed', error)
       // Fall through to web fallback
-    }
-  }
-
-  // Fallback for web/desktop - use fetch (blob: URLs from file picker)
-  // Or wait for Live Reload bridge then use native
-  const native = await hasNativePlugin()
-  if (native) {
-    const plugin = getPlugins().AudioPicker
-    if (plugin) {
-      const result = await plugin.readAudioUri({ uri })
-      console.log('[VYBE] readAudioUri: native result after wait, data length:', result.data?.length ?? 'none', 'mimeType:', result.mimeType)
-      return base64ToBlob(result.data, result.mimeType)
     }
   }
 

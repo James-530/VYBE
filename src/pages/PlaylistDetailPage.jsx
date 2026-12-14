@@ -8,14 +8,14 @@ import { formatDuration } from '../lib/metadata.js'
 
 // Heart icon for favorites (outlined = not favorited)
 const HeartIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
     <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
   </svg>
 )
 
 // Heart icon for favorites (filled = favorited)
-const HeartFilledIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+const HeartFilledIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={`h-4 w-4 flex-none ${className || ''}`}>
     <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
   </svg>
 )
@@ -123,7 +123,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-4 pt-8 px-4">
-            <p className="text-lg font-semibold text-bright">Loading playlist...</p>
+            <p className="text-lg font-tech text-bright uppercase tracking-wider">loading playlist...</p>
           </div>
         )}
       </>
@@ -146,13 +146,13 @@ function PlaylistDetailPage({ playlistId, onBack }) {
           </svg>
         </button>
         <div className="flex flex-col items-center gap-4 pt-8">
-          <p className="text-lg font-semibold text-bright">Playlist not found</p>
+          <p className="text-lg font-tech text-bright uppercase tracking-wider">playlist not found</p>
           <button
             type="button"
             onClick={onBack}
-            className="rounded-lg bg-glow px-4 py-2 font-semibold text-night"
+            className="rounded-lg bg-glow px-4 py-2 font-tech uppercase tracking-wider text-night"
           >
-            Go Back
+            go back
           </button>
         </div>
       </>
@@ -174,7 +174,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
 
       <div className="mt-4 mb-3 px-3">
         <h1 className="text-xl font-semibold text-bright">{playlist.name}</h1>
-        <p className="text-sm text-mute">
+        <p className="text-sm font-tech text-pulse/90 uppercase tracking-wider">
           {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
         </p>
       </div>
@@ -184,28 +184,28 @@ function PlaylistDetailPage({ playlistId, onBack }) {
         type="button"
         onClick={handlePlayPlaylist}
         disabled={tracks.length === 0}
-        className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-semibold text-night transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-tech uppercase tracking-wider text-night glow-neon transition-all disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <div className="h-5 w-5">
           <svg viewBox="0 0 24 24" fill="currentColor" className="h-full w-full">
             <polygon points="6,4 6,20 16,12 6,4" />
           </svg>
         </div>
-        Play all
+        play all
       </button>
 
       {/* Track list */}
       {tracks.length === 0 ? (
         <div className="flex flex-col items-center gap-4 pt-8">
-          <p className="text-center text-sm text-mute">
-            This playlist is empty. Add tracks from the Library.
+          <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+            no signal here yet. add tracks from the library.
           </p>
           <button
             type="button"
             onClick={onBack}
-            className="rounded-lg bg-glow px-4 py-2 font-semibold text-night"
+            className="rounded-lg bg-glow px-4 py-2 font-tech uppercase tracking-wider text-night"
           >
-            Go Back
+            go back
           </button>
         </div>
       ) : (
@@ -213,7 +213,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
           {tracks.map((track, index) => {
             const playingThis = queue[currentIndex]?.id === track.id
             return (
-              <div key={track.id} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden">
+              <div key={track.id} className="flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden">
                 <button
                   type="button"
                   onClick={() => playTracks(tracks, index)}
@@ -223,16 +223,18 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                     {index + 1}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow' : 'text-bright'}`}>
+                    <p className={`truncate text-sm font-semibold ${playingThis ? 'text-glow glow-neon' : 'text-bright'}`}>
                       {track.title}
                     </p>
-                    <p className="truncate text-xs text-mute">
+                    <p className="truncate text-xs font-tech text-pulse/90 uppercase tracking-wider">
                       {track.artist || 'Unknown Artist'}
                       {track.artist && ' • '}
                       {formatDuration(track.duration)}
                     </p>
                   </div>
-                  <span className="flex-none text-xs text-mute">{formatDuration(track.duration)}</span>
+                  <span className="font-tech flex-none text-[11px] text-pulse/90 uppercase tracking-wider">
+                    {formatDuration(track.duration)}
+                  </span>
                 </button>
 
                 <button
@@ -246,7 +248,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                     setMenuPosition({ left, top: rect.bottom + 8 })
                     setOpenMenuTrackId(isMenuOpen ? null : track.id)
                   }}
-                  className="flex-none rounded-full p-2 text-mute hover:bg-edge focus:outline-none focus:ring-2 focus:ring-glow"
+                  className="flex-none rounded-full p-2 text-pulse/70 hover:bg-edge hover:text-glow focus:outline-none focus:ring-2 focus:ring-glow"
                   aria-label="More options"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
@@ -278,13 +280,21 @@ function PlaylistDetailPage({ playlistId, onBack }) {
               <button
                 type="button"
                 onClick={() => {
-                  toggleFavorite(track)
+                  const track = tracks.find((t) => t.id === openMenuTrackId)
+                  if (track) {
+                    toggleFavorite(track)
+                  }
                   setOpenMenuTrackId(null)
                 }}
-                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-bright hover:bg-edge"
+                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-tech uppercase tracking-wider text-bright hover:bg-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                aria-label={track ? (isFavorite(track.id) ? 'Remove from favorites' : 'Add to favorites') : ''}
               >
-                {isFavorite(track.id) ? <HeartFilledIcon /> : <HeartIcon />}
-                {isFavorite(track.id) ? 'Remove from favorites' : 'Add to favorites'}
+                {track && (isFavorite(track.id) ? (
+                  <HeartFilledIcon className="text-glow" />
+                ) : (
+                  <HeartIcon />
+                ))}
+                <span>{track ? (isFavorite(track.id) ? 'Remove from favorites' : 'Add to favorites') : ''}</span>
               </button>
               <button
                 type="button"
@@ -293,9 +303,13 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                   setShowRemoveConfirm(true)
                   setOpenMenuTrackId(null)
                 }}
-                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-400 hover:bg-edge"
+                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-tech uppercase tracking-wider text-red-400 hover:bg-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                aria-label={`Remove from playlist: ${track.title}`}
               >
-                Remove from playlist
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                </svg>
+                <span className="whitespace-nowrap block">Remove from playlist</span>
               </button>
             </div>
           )
@@ -306,8 +320,8 @@ function PlaylistDetailPage({ playlistId, onBack }) {
       {showRemoveConfirm && trackToRemove && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
           <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
-            <p className="mb-4 text-sm text-bright">
-              Remove "{trackToRemove.title}" from "{playlist.name}"?
+            <p className="mb-4 text-sm font-tech uppercase tracking-wider text-bright">
+              remove "{trackToRemove.title}" from "{playlist.name}"?
             </p>
             <div className="flex gap-2">
               <button
@@ -316,16 +330,16 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                   setShowRemoveConfirm(false)
                   setTrackToRemove(null)
                 }}
-                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-mute font-semibold"
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm font-tech uppercase tracking-wider text-pulse/70"
               >
-                Cancel
+                cancel
               </button>
               <button
                 type="button"
                 onClick={() => confirmRemoveTrack(trackToRemove.id)}
-                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-semibold"
+                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm font-tech uppercase tracking-wider text-red-400"
               >
-                Remove
+                remove
               </button>
             </div>
           </div>

@@ -49,7 +49,8 @@ public class MediaSessionPlugin extends Plugin {
 
     /**
      * Push current playback state to the notification.
-     * Expected data: title, artist, playing (bool), position (seconds), duration (seconds).
+     * Expected data: title, artist, playing (bool), position (seconds), duration (seconds),
+     * shuffled (bool), repeat (string).
      */
     @PluginMethod
     public void updateState(PluginCall call) {
@@ -64,10 +65,12 @@ public class MediaSessionPlugin extends Plugin {
         boolean playing = call.getBoolean("playing", false);
         double position = call.getDouble("position", 0.0);
         double duration = call.getDouble("duration", 0.0);
+        boolean shuffled = call.getBoolean("shuffled", false);
+        String repeat = call.getString("repeat", "off");
 
         service.updateSession(
                 title, artist, playing,
-                (long) (position * 1000), (long) (duration * 1000));
+                (long) (position * 1000), (long) (duration * 1000), shuffled, repeat);
         call.resolve();
     }
 
@@ -83,6 +86,18 @@ public class MediaSessionPlugin extends Plugin {
             data.put("action", action);
             instance.notifyListeners("mediaControl", data);
         }
+    }
+
+    /** Update the service's shuffle/repeat state from JavaScript. */
+    @PluginMethod
+    public void updatePlayerState(PluginCall call) {
+        MediaPlaybackService service = getService();
+        if (service != null) {
+            boolean isShuffled = call.getBoolean("shuffled", false);
+            String repeatMode = call.getString("repeat", "off");
+            service.updatePlayerState(isShuffled, repeatMode);
+        }
+        call.resolve();
     }
 
     /** Send a seek (position in seconds) to JavaScript. */

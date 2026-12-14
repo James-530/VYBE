@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
-/* VYBE color palette — one place to tune the whole app's look */
+/* VYBE "Digital Frequency" palette — one place to tune the whole app's look */
 @theme {
-  --color-night: #0b0d12; /* page background */
-  --color-panel: #151823; /* cards, nav bar */
-  --color-panel2: #1e2332; /* raised surfaces */
-  --color-edge: #262b3a; /* borders */
-  --color-mute: #9aa0b5; /* secondary text */
-  --color-bright: #f2f4fa; /* primary text */
-  --color-glow: #a78bfa; /* accent */
+  --color-night: #060810; /* page background — deep signal black */
+  --color-panel: #0c111e; /* cards, nav bar */
+  --color-panel2: #121a2b; /* raised surfaces */
+  --color-edge: #1f2740; /* borders */
+  --color-mute: #8b93a7; /* secondary text */
+  --color-bright: #eef2fa; /* primary text */
+  --color-glow: #c8fa3d; /* primary accent — electric lime */
+  --color-pulse: #3ee6ff; /* secondary accent — cool cyan */
+
+  /* Monospace face for technical labels (frequencies, timecodes, IDs) */
+  --font-tech: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Equalizer bar bounce (see .animate-eq / eq-bounce keyframes below) */
+  --animate-eq: eq-bounce 1s ease-in-out infinite;
 }
 
 html,
@@ -25,6 +32,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Respect reduced-motion: freeze the equalizer bounce */
+@media (prefers-reduced-motion: reduce) {
+  .animate-eq {
+    animation: none;
+  }
+}
+
 /* Android safe areas (status bar / system nav) — needs viewport-fit=cover in index.html */
 .safe-top {
   padding-top: env(safe-area-inset-top);
@@ -38,9 +52,58 @@ body {
   padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
 }
 
-/* Hide scrollbars on horizontal album rows */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* Styled scrollbar for horizontal album rows - cool cyan accent */
+.scrollbar-cyan::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scrollbar-cyan::-webkit-scrollbar-track {
+  background: var(--color-night);
+  border-radius: 4px;
+}
+
+.scrollbar-cyan::-webkit-scrollbar-thumb {
+  background: var(--color-pulse);
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(62, 230, 255, 0.3);
+}
+
+.scrollbar-cyan::-webkit-scrollbar-thumb:hover {
+  background: var(--color-bright);
+  box-shadow: 0 0 12px rgba(62, 230, 255, 0.5);
+}
+
+.scrollbar-cyan {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-pulse) var(--color-night);
+}
+
+/* Global scrollbar styling — cool cyan accent across the entire app */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-night);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-pulse);
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(62, 230, 255, 0.3);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-bright);
+  box-shadow: 0 0 12px rgba(62, 230, 255, 0.5);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-pulse) var(--color-night);
 }
 
 /* Remove tap highlight and persistent focus rings on mobile */
@@ -61,6 +124,50 @@ button {
   }
 }
 
-.no-scrollbar {
-  scrollbar-width: none;
+/* Digital Frequency effects -------------------------------------------- */
+
+/* Monospace technical label (timecodes, track counts, version IDs) */
+.font-tech {
+  font-family: var(--font-tech);
+  letter-spacing: 0.08em;
+}
+
+/* Neon text glow for the lime accent */
+.text-glow-neon {
+  text-shadow: 0 0 12px rgba(200, 250, 61, 0.45);
+}
+
+/* Soft neon box glow (primary buttons, active nav) */
+.glow-neon {
+  box-shadow: 0 0 16px rgba(200, 250, 61, 0.25);
+}
+
+/* Cyan variant for Now Playing ambience */
+.glow-pulse {
+  box-shadow: 0 0 18px rgba(62, 230, 255, 0.22);
+}
+
+/* Faint signal grid texture for page backgrounds */
+.grid-texture {
+  background-image:
+    linear-gradient(rgba(63, 230, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(63, 230, 255, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Equalizer bar bounce used on the playing track + Now Playing visualizer.
+   Bars use transform: scaleY with different delays for a live-signal feel. */
+@keyframes eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq {
+  animation: eq-bounce 1s ease-in-out infinite;
+  transform-origin: bottom;
 }

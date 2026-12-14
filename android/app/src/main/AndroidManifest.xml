@@ -39,6 +39,11 @@
             android:name=".MediaPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Receives media button events from notification action buttons -->
+        <receiver
+            android:name=".MediaButtonReceiver"
+            android:exported="false" />
     </application>
 
     <!-- Permissions -->
