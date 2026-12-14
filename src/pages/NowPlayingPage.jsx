@@ -198,45 +198,6 @@ function NowPlayingPage({ onBack }) {
           </div>
         </div>
       </main>
-
-      {/* Circular progress indicator at bottom */}
-      <div className="relative isolate mx-auto mb-6 w-32 h-32">
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          {/* Background circle - light gray track */}
-          <circle
-            cx="50"
-            cy="50"
-            r="45"
-            fill="none"
-            stroke="rgba(139, 147, 167, 0.2)"
-            strokeWidth="8"
-          />
-          {/* Progress circle - yellow fill */}
-          <circle
-            cx="50"
-            cy="50"
-            r="45"
-            fill="none"
-            stroke="#c8fa3d"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - progress)}
-            className="transition-all duration-100"
-          />
-          {/* Moving dot on circumference */}
-          <circle
-            cx="50"
-            cy="50"
-            r="45"
-            fill="#c8fa3d"
-            className="transition-all duration-100"
-            style={{
-              transform: `translate(${Math.cos(2 * Math.PI * progress - Math.PI / 2) * 45}px, ${Math.sin(2 * Math.PI * progress - Math.PI / 2) * 45}px)`,
-            }}
-          />
-        </svg>
-      </div>
     </div>
   )
 }
