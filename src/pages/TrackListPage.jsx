@@ -1,9 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import Header from '../components/Header.jsx'
-import { listTracks } from '../lib/db.js'
 import { formatDuration } from '../lib/metadata.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
-import { UNKNOWN_ARTIST, UNKNOWN_ALBUM } from '../lib/library.js'
+import { UNKNOWN_ARTIST } from '../lib/library.js'
 
 // Three-dot ellipsis icon (filled)
 const EllipsisIcon = () => (
@@ -36,6 +34,37 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
     }
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [openMenuTrackId, handleClickOutside])
+
+  // Adjust track menu position after it renders with actual width and height
+  useEffect(() => {
+    if (openMenuTrackId === null || !menuRef.current) return
+    const menu = menuRef.current
+    const button = buttonRefs.current.get(openMenuTrackId)
+    if (!menu || !button) return
+
+    const adjustPosition = () => {
+      const menuWidth = menu.offsetWidth
+      const menuHeight = menu.offsetHeight
+      const buttonRect = button.getBoundingClientRect()
+
+      // Adjust left position
+      const newLeft = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, buttonRect.right - 8))
+      if (Math.abs(newLeft - parseFloat(menu.style.left || '0')) > 1) {
+        menu.style.left = `${newLeft}px`
+      }
+
+      // Adjust top position - open upwards if would overflow bottom
+      const newTop = buttonRect.bottom + 8
+      const openUpwards = newTop + menuHeight > window.innerHeight
+      const dropdownTop = openUpwards ? Math.max(newTop - menuHeight - 16, 8) : newTop
+      if (Math.abs(dropdownTop - parseFloat(menu.style.top || '0')) > 1) {
+        menu.style.top = `${dropdownTop}px`
+      }
+    }
+
+    // Use timeout to ensure menu is rendered with computed styles
+    setTimeout(adjustPosition, 0)
+  }, [openMenuTrackId])
 
   // Play all tracks
   const handlePlayAll = () => {
@@ -129,8 +158,7 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
                   onClick={(e) => {
                     e.stopPropagation()
                     const rect = e.currentTarget.getBoundingClientRect()
-                    const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
-                    setMenuPosition({ left, top: rect.bottom + 8 })
+                    setMenuPosition({ left: 0, top: rect.bottom + 8 })
                     setOpenMenuTrackId(isMenuOpen ? null : track.id)
                   }}
                   className="flex-none rounded-full p-2 text-pulse/70 hover:bg-edge hover:text-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
@@ -147,17 +175,13 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
       {/* Dropdown menu overlay (fixed position, outside cards) */}
       {openMenuTrackId !== null && (
         (() => {
-          const { left, top } = menuPosition
-          const menuHeight = 56
-          const openUpwards = top + menuHeight > window.innerHeight
-          const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
           const track = tracks.find((t) => t.id === openMenuTrackId)
           if (!track) return null
           return (
             <div
               ref={menuRef}
-              className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
-              style={{ left, top: dropdownTop }}
+              className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+              style={{ left: '0px', top: menuPosition.top }}
             >
               <button
                 type="button"

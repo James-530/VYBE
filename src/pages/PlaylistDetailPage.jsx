@@ -102,6 +102,37 @@ function PlaylistDetailPage({ playlistId, onBack }) {
     return () => document.removeEventListener('mousedown', handler)
   }, [openMenuTrackId, handleClickOutside])
 
+  // Adjust dropdown position after render with actual dimensions
+  useEffect(() => {
+    if (openMenuTrackId === null || !menuRef.current) return
+    const menu = menuRef.current
+    const button = buttonRefs.current.get(openMenuTrackId)
+    if (!menu || !button) return
+
+    const adjustPosition = () => {
+      const menuWidth = menu.offsetWidth
+      const menuHeight = menu.offsetHeight
+      const buttonRect = button.getBoundingClientRect()
+
+      // Adjust left position
+      const newLeft = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, buttonRect.right - 8))
+      if (Math.abs(newLeft - parseFloat(menu.style.left || '0')) > 1) {
+        menu.style.left = `${newLeft}px`
+      }
+
+      // Adjust top position - open upwards if would overflow bottom
+      const newTop = buttonRect.bottom + 8
+      const openUpwards = newTop + menuHeight > window.innerHeight
+      const dropdownTop = openUpwards ? Math.max(newTop - menuHeight - 16, 8) : newTop
+      if (Math.abs(dropdownTop - parseFloat(menu.style.top || '0')) > 1) {
+        menu.style.top = `${dropdownTop}px`
+      }
+    }
+
+    // Use setTimeout to ensure menu is rendered with computed styles
+    setTimeout(adjustPosition, 0)
+  }, [openMenuTrackId])
+
   // Show spinner only when still waiting for playlist data to load
   if (!loaded || loadingTracks) {
     return (
@@ -244,8 +275,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                     e.stopPropagation()
                     const isMenuOpen = openMenuTrackId === track.id
                     const rect = e.currentTarget.getBoundingClientRect()
-                    const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
-                    setMenuPosition({ left, top: rect.bottom + 8 })
+                    setMenuPosition({ left: 0, top: rect.bottom + 8 })
                     setOpenMenuTrackId(isMenuOpen ? null : track.id)
                   }}
                   className="flex-none rounded-full p-2 text-pulse/70 hover:bg-edge hover:text-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-glow"
@@ -265,17 +295,13 @@ function PlaylistDetailPage({ playlistId, onBack }) {
 
       {openMenuTrackId !== null && (
         (() => {
-          const { left, top } = menuPosition
-          const menuHeight = 104 // two items
-          const openUpwards = top + menuHeight > window.innerHeight
-          const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
           const track = tracks.find((t) => t.id === openMenuTrackId)
           if (!track) return null
           return (
             <div
               ref={menuRef}
-              className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
-              style={{ left, top: dropdownTop }}
+              className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+              style={{ left: '0px', top: menuPosition.top }}
             >
               <button
                 type="button"
@@ -294,7 +320,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                 ) : (
                   <HeartIcon />
                 ))}
-                <span>{track ? (isFavorite(track.id) ? 'Remove from favorites' : 'Add to favorites') : ''}</span>
+                <span className="block">{track ? (isFavorite(track.id) ? 'Remove from favorites' : 'Add to favorites') : ''}</span>
               </button>
               <button
                 type="button"
@@ -309,7 +335,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                 </svg>
-                <span className="whitespace-nowrap block">Remove from playlist</span>
+                <span>Remove from playlist</span>
               </button>
             </div>
           )

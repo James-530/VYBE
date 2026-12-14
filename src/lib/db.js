@@ -163,6 +163,43 @@ export function isDuplicate(track, existingTracks) {
   )
 }
 
+// Increments play count for a track in the history.
+// Creates entry with playCount: 1 if track doesn't exist in history.
+// Used when a track has been played past the threshold (e.g., 30s or full duration).
+export async function incrementPlayCount(trackId, trackData) {
+  const db = await openDb()
+  try {
+    const tx = db.transaction(HISTORY_STORE, 'readwrite')
+    const store = tx.objectStore(HISTORY_STORE)
+
+    const existing = await requestAsPromise(store.get(trackId))
+    const newPlayCount = (existing?.playCount || 0) + 1
+
+    const updatedEntry = {
+      trackId,
+      playCount: newPlayCount,
+      lastPlayed: Date.now(),
+      ...trackData,
+    }
+
+    await requestAsPromise(store.put(updatedEntry))
+
+    // Enforce max 50 entries
+    const all = await requestAsPromise(store.getAll())
+    const sorted = all.sort((a, b) => b.lastPlayed - a.lastPlayed)
+    const toDelete = sorted.slice(50).map((e) => e.trackId)
+    for (const id of toDelete) {
+      await requestAsPromise(store.delete(id))
+    }
+    return true
+  } catch (e) {
+    console.error('VYBE: incrementPlayCount failed', trackId, e)
+    return false
+  } finally {
+    db.close()
+  }
+}
+
 // Adds or updates a track in the playback history.
 // Keeps only the latest 50 unique tracks, newest-first.
 // If track already exists, updates its timestamp and track data.
@@ -174,11 +211,15 @@ export async function addTrackToHistory(track) {
     const store = tx.objectStore(HISTORY_STORE)
 
     const timestamp = Date.now()
+    const existing = await requestAsPromise(store.get(track.id))
+
     const historyEntry = {
       trackId: track.id,
       title: track.title,
       artist: track.artist,
       lastPlayed: timestamp,
+      // Preserve existing playCount if track already has one
+      playCount: existing?.playCount ?? 0,
       // Store minimal data needed to play the track
       blob: track.blob,
       duration: track.duration,

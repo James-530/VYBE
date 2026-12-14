@@ -19,13 +19,6 @@ const EllipsisIcon = () => (
   </svg>
 )
 
-// Sort icon (Lucide arrow-down-up)
-const ArrowUpDownIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-    <path strokeLinecap="round" strokeLinejoin="round" d="m3 16 4 4 4-4M7 20V4m14 4-4-4-4 4M17 4v16" />
-  </svg>
-)
-
 // Checkmark icon for active sort option
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -78,6 +71,7 @@ function LibraryPage() {
   const [openSortMenu, setOpenSortMenu] = useState(false)
   const sortButtonRef = useRef(null)
   const sortMenuRef = useRef(null)
+  const [sortMenuPosition, setSortMenuPosition] = useState({ left: 0, top: 0 })
 
   // Close menu when clicking outside (but not on the menu itself)
   const handleClickOutside = useCallback((e) => {
@@ -107,6 +101,68 @@ function LibraryPage() {
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
   }, [openSortMenu])
+
+  // Adjust sort menu position after it renders with actual width
+  useEffect(() => {
+    if (!openSortMenu || !sortMenuRef.current) return
+    const menu = sortMenuRef.current
+    const button = sortButtonRef.current
+    if (!menu || !button) return
+
+    const adjustPosition = () => {
+      const menuWidth = menu.offsetWidth
+      const menuHeight = menu.offsetHeight
+      const buttonRect = button.getBoundingClientRect()
+
+      // Adjust left position
+      const newLeft = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, buttonRect.right - 8))
+      if (Math.abs(newLeft - parseFloat(menu.style.left || '0')) > 1) {
+        menu.style.left = `${newLeft}px`
+      }
+
+      // Adjust top position - open upwards if would overflow bottom
+      const newTop = buttonRect.bottom + 8
+      const openUpwards = newTop + menuHeight > window.innerHeight
+      const dropdownTop = openUpwards ? Math.max(newTop - menuHeight - 16, 8) : newTop
+      if (Math.abs(dropdownTop - parseFloat(menu.style.top || '0')) > 1) {
+        menu.style.top = `${dropdownTop}px`
+      }
+    }
+
+    // Use setTimeout to ensure menu is rendered with computed styles
+    setTimeout(adjustPosition, 0)
+  }, [openSortMenu])
+
+  // Adjust track menu position after it renders with actual width
+  useEffect(() => {
+    if (openMenuTrackId === null || !menuRef.current) return
+    const menu = menuRef.current
+    const button = buttonRefs.current.get(openMenuTrackId)
+    if (!menu || !button) return
+
+    const adjustPosition = () => {
+      const menuWidth = menu.offsetWidth
+      const menuHeight = menu.offsetHeight
+      const buttonRect = button.getBoundingClientRect()
+
+      // Adjust left position
+      const newLeft = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, buttonRect.right - 8))
+      if (Math.abs(newLeft - parseFloat(menu.style.left || '0')) > 1) {
+        menu.style.left = `${newLeft}px`
+      }
+
+      // Adjust top position if opening upwards due to height
+      const newTop = buttonRect.bottom + 8
+      const openUpwards = newTop + menuHeight > window.innerHeight
+      const dropdownTop = openUpwards ? Math.max(newTop - menuHeight - 16, 8) : newTop
+      if (Math.abs(dropdownTop - parseFloat(menu.style.top || '0')) > 1) {
+        menu.style.top = `${dropdownTop}px`
+      }
+    }
+
+    // Use setTimeout to ensure menu is rendered with computed styles
+    setTimeout(adjustPosition, 0)
+  }, [openMenuTrackId])
 
   const handleAddToPlaylist = async (playlist) => {
     if (!trackToAdd || !playlist) return
@@ -345,9 +401,7 @@ function LibraryPage() {
               onClick={(e) => {
                 e.stopPropagation()
                 const rect = e.currentTarget.getBoundingClientRect()
-                // Menu is 192px wide (w-48); keep it on screen, aligned to button's right edge
-                const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
-                setMenuPosition({ left, top: rect.bottom + 8 })
+                setSortMenuPosition({ left: 0, top: rect.bottom + 8 })
                 setOpenMenuTrackId(null)
                 setOpenSortMenu(!openSortMenu)
               }}
@@ -414,9 +468,7 @@ function LibraryPage() {
                     onClick={(e) => {
                       e.stopPropagation()
                       const rect = e.currentTarget.getBoundingClientRect()
-                      // Menu is 192px wide (w-48); keep it on screen, aligned to button's right edge
-                      const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
-                      setMenuPosition({ left, top: rect.bottom + 8 })
+                      setMenuPosition({ left: 0, top: rect.bottom + 8 })
                       setOpenMenuTrackId(isMenuOpen ? null : track.id)
                       setOpenSortMenu(false)
                     }}
@@ -433,15 +485,11 @@ function LibraryPage() {
           {/* Track options dropdown (outside card - fixed position) */}
           {openMenuTrackId !== null && (
             (() => {
-              const { left, top } = menuPosition
-              const menuHeight = 168 // approx height of menu with padding (3 items)
-              const openUpwards = top + menuHeight > window.innerHeight
-              const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
               return (
                 <div
                   ref={menuRef}
-                  className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
-                  style={{ left, top: dropdownTop }}
+                  className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                  style={{ left: '0px', top: menuPosition.top }}
                 >
                   <button
                     type="button"
@@ -453,13 +501,13 @@ function LibraryPage() {
                       }
                       setOpenMenuTrackId(null)
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
                     aria-label={`Add ${openMenuTrackId ? 'track' : 'track'} to playlist`}
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
                     </svg>
-                    <span className="whitespace-nowrap block">Add to playlist</span>
+                    <span>Add to playlist</span>
                   </button>
                   <button
                     type="button"
@@ -470,11 +518,11 @@ function LibraryPage() {
                       }
                       setOpenMenuTrackId(null)
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                    className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
                     aria-label={isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
                   >
                     {isFavorite(openMenuTrackId) ? <HeartFilledIcon className="text-glow" /> : <HeartIcon />}
-                    <span className="whitespace-nowrap block">
+                    <span>
                       {isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
                     </span>
                   </button>
@@ -489,10 +537,10 @@ function LibraryPage() {
                       }
                       setOpenMenuTrackId(null)
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
+                    className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
                   >
                     <TrashIcon aria-hidden="true" />
-                    <span className="whitespace-nowrap block">Delete</span>
+                    <span>Delete</span>
                   </button>
                 </div>
               )
@@ -502,15 +550,11 @@ function LibraryPage() {
           {/* Sort options dropdown (outside card - fixed position) */}
           {openSortMenu && (
             (() => {
-              const { left, top } = menuPosition
-              const menuHeight = 240 // approx height of 6 options with padding
-              const openUpwards = top + menuHeight > window.innerHeight
-              const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
               return (
                 <div
                   ref={sortMenuRef}
-                  className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
-                  style={{ left, top: dropdownTop }}
+                  className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                  style={{ left: '0px', top: sortMenuPosition.top }}
                 >
                   {SORT_OPTIONS.map((opt) => (
                     <button
@@ -520,7 +564,7 @@ function LibraryPage() {
                         setSortId(opt.id)
                         setOpenSortMenu(false)
                       }}
-                      className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-panel flex items-center justify-between gap-2 whitespace-nowrap ${sortId === opt.id ? 'text-glow' : 'text-bright'}`}
+                      className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-panel flex items-center justify-between gap-2 ${sortId === opt.id ? 'text-glow' : 'text-bright'}`}
                     >
                       <span className="block">{opt.label}</span>
                       {sortId === opt.id && <CheckIcon aria-hidden="true" />}
@@ -550,12 +594,12 @@ function LibraryPage() {
                         <button
                           type="button"
                           onClick={() => handleAddToPlaylist(pl)}
-                          className="w-full rounded-lg bg-panel px-3 py-2 text-left text-sm text-bright hover:bg-edge flex items-center gap-2 whitespace-nowrap"
+                          className="w-full rounded-lg bg-panel px-3 py-2 text-left text-sm text-bright hover:bg-edge flex items-center gap-2"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 19V6l12-5v13M9 19l-6-5 6-5" />
                           </svg>
-                          <span className="whitespace-nowrap block">{pl.name}</span>
+                          <span>{pl.name}</span>
                         </button>
                       </li>
                     ))}
@@ -638,8 +682,7 @@ function LibraryPage() {
                         onClick={(e) => {
                           e.stopPropagation()
                           const rect = e.currentTarget.getBoundingClientRect()
-                          const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
-                          setMenuPosition({ left, top: rect.bottom + 8 })
+                          setMenuPosition({ left: 0, top: rect.bottom + 8 })
                           setOpenMenuTrackId(isMenuOpen ? null : track.id)
                           setOpenSortMenu(false)
                         }}
@@ -656,15 +699,11 @@ function LibraryPage() {
               {/* Track options dropdown (outside card - fixed position) */}
               {openMenuTrackId !== null && (
                 (() => {
-                  const { left, top } = menuPosition
-                  const menuHeight = 168 // approx height of menu with padding (3 items)
-                  const openUpwards = top + menuHeight > window.innerHeight
-                  const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
                   return (
                     <div
                       ref={menuRef}
-                      className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
-                      style={{ left, top: dropdownTop }}
+                      className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                      style={{ left: '0px', top: menuPosition.top }}
                     >
                       <button
                         type="button"
@@ -676,12 +715,12 @@ function LibraryPage() {
                           }
                           setOpenMenuTrackId(null)
                         }}
-                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
+                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2"
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
                         </svg>
-                        <span className="whitespace-nowrap block">Add to playlist</span>
+                        <span>Add to playlist</span>
                       </button>
                       <button
                         type="button"
@@ -692,11 +731,11 @@ function LibraryPage() {
                           }
                           setOpenMenuTrackId(null)
                         }}
-                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                        className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
                         aria-label={isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
                       >
                         <HeartFilledIcon className="text-glow" />
-                        <span className="whitespace-nowrap block text-glow">Remove from favorites</span>
+                        <span>Remove from favorites</span>
                       </button>
                       <hr className="border-edge/30 my-1" />
                       <button
@@ -709,10 +748,10 @@ function LibraryPage() {
                           }
                           setOpenMenuTrackId(null)
                         }}
-                        className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2 whitespace-nowrap"
+                        className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
                       >
                         <TrashIcon aria-hidden="true" />
-                        <span className="whitespace-nowrap block">Delete</span>
+                        <span>Delete</span>
                       </button>
                     </div>
                   )

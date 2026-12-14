@@ -1,4 +1,5 @@
 // React hook for favorites state management.
+/* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState, useCallback, useContext, createContext } from 'react'
 import { listTracks, updateTracks } from './db.js'
 

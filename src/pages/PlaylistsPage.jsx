@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import Header from '../components/Header.jsx'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
+import Header from '../components/Header.jsx'
 
 // Plus icon
 const PlusIcon = () => (
@@ -68,7 +68,6 @@ function PlaylistsPage({ onPlaylistTap }) {
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (modalRef.current && !modalRef.current.contains(e.target)) {
-        // Click is outside the modal content, close it
         setShowNewPlaylist(false)
         setNewPlaylistName('')
       }
@@ -79,6 +78,37 @@ function PlaylistsPage({ onPlaylistTap }) {
     }
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showNewPlaylist])
+
+  // Adjust dropdown position after render with actual dimensions
+  useEffect(() => {
+    if (openMenuPlaylistId === null || !menuRef.current) return
+    const menu = menuRef.current
+    const button = buttonRefs.current.get(openMenuPlaylistId)
+    if (!menu || !button) return
+
+    const adjustPosition = () => {
+      const menuWidth = menu.offsetWidth
+      const menuHeight = menu.offsetHeight
+      const buttonRect = button.getBoundingClientRect()
+
+      // Calculate left position (stay within viewport)
+      const newLeft = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, buttonRect.right - 8))
+      if (Math.abs(newLeft - parseFloat(menu.style.left || '0')) > 1) {
+        menu.style.left = `${newLeft}px`
+      }
+
+      // Calculate top position (check if menu would overflow bottom, open upwards if so)
+      const newTop = menuPosition.top
+      const openUpwards = newTop + menuHeight + 16 > window.innerHeight
+      const dropdownTop = openUpwards ? Math.max(newTop - menuHeight - 16, 8) : newTop
+      if (Math.abs(dropdownTop - parseFloat(menu.style.top || '0')) > 1) {
+        menu.style.top = `${dropdownTop}px`
+      }
+    }
+
+    // Use timeout to ensure menu is rendered with computed styles
+    setTimeout(adjustPosition, 0)
+  }, [openMenuPlaylistId])
 
   const handleCreatePlaylist = async () => {
     const trimmedName = newPlaylistName.trim()
@@ -181,9 +211,7 @@ function PlaylistsPage({ onPlaylistTap }) {
                     onClick={(e) => {
                       e.stopPropagation()
                       const rect = e.currentTarget.getBoundingClientRect()
-                      // Menu is 192px wide (w-48); keep it on screen, aligned to button's right edge
-                      const left = Math.max(8, Math.min(window.innerWidth - 200, rect.right - 192))
-                      setMenuPosition({ left, top: rect.bottom + 8 })
+                      setMenuPosition({ left: 0, top: rect.bottom + 8 })
                       setOpenMenuPlaylistId(isMenuOpen ? null : pl.id)
                     }}
                     className="flex-none rounded-full p-2 text-pulse/70 hover:text-glow hover:bg-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
@@ -275,15 +303,11 @@ function PlaylistsPage({ onPlaylistTap }) {
       {/* Dropdown menu overlay (fixed position, outside cards) */}
       {openMenuPlaylistId !== null && (
         (() => {
-          const { left, top } = menuPosition
-          const menuHeight = 80 // approx height of menu with padding
-          const openUpwards = top + menuHeight > window.innerHeight
-          const dropdownTop = openUpwards ? Math.max(top - menuHeight - 16, 8) : top
           return (
             <div
               ref={menuRef}
-              className="fixed z-50 w-48 rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
-              style={{ left, top: dropdownTop }}
+              className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+              style={{ left: '0px', top: menuPosition.top }}
             >
               <button
                 type="button"
@@ -298,7 +322,7 @@ function PlaylistsPage({ onPlaylistTap }) {
                 className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
               >
                 <TrashIcon />
-                <span className="truncate block">Delete</span>
+                <span>Delete</span>
               </button>
             </div>
           )

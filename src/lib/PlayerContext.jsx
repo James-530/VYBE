@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { readAudioUri } from '../plugins/AudioPicker.js'
 import { sniffAudioFormat } from './metadata.js'
-import { addTrackToHistory } from './db.js'
+import { addTrackToHistory, incrementPlayCount } from './db.js'
 import { startMediaSession, stopMediaSession, updateMediaSessionState, updatePlayerState, addMediaSessionListener } from '../plugins/MediaSession.js'
 import { Capacitor } from '@capacitor/core'
 
@@ -44,20 +44,11 @@ export function PlayerProvider({ children }) {
     repeatModeRef.current = repeatMode
   }, [queue, currentIndex, isShuffled, repeatMode])
 
-  // Track previous isPlaying state to detect changes
-  const prevIsPlayingRef = useRef(isPlaying)
-  const mediaSessionListenerRef = useRef(null)
-  const mediaSeekListenerRef = useRef(null)
   // Track when we're intentionally transitioning tracks - used to delay
   // pause event handling during src changes
   const pendingPlayRef = useRef(false)
   // Guard to prevent overlapping track transitions from notification Next taps
   const isTransitioningRef = useRef(false)
-
-  // Reset transition guard when playback operation completes
-  const completeTransition = () => {
-    isTransitioningRef.current = false
-  }
 
   // Refs for callback functions to avoid re-registering effect on dependency changes
   const nextRef = useRef(null)
@@ -314,16 +305,20 @@ export function PlayerProvider({ children }) {
   // eslint-disable-next-line react-hooks/refs
   seekRef.current = seek
 
-  const toggleShuffle = useCallback(() => setIsShuffled(s => !s), [])
+  const toggleShuffle = useCallback(() => setIsShuffled((s) => !s), [setIsShuffled])
 
-  const toggleRepeat = useCallback(() => setRepeatMode(m => m === 'off' ? 'all' : m === 'all' ? 'one' : 'off'), [])
+  const toggleRepeat = useCallback(() => setRepeatMode((m) => (m === 'off' ? 'all' : m === 'all' ? 'one' : 'off')), [setRepeatMode])
 
   // Counter for throttling onTimeUpdate calls
   const timeUpdateCountRef = useRef(0)
 
+  // Guard to prevent duplicate play count increments per session
+  const playCountIncrementedRef = useRef(false)
+
   // Reset position counter when track changes (via currentIndex)
   useEffect(() => {
     timeUpdateCountRef.current = 0
+    playCountIncrementedRef.current = false
   }, [currentIndex])
 
   // Track last-played timestamp for each track in IndexedDB
@@ -335,6 +330,7 @@ export function PlayerProvider({ children }) {
     }
   }, [currentIndex, queue])
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const audio = new Audio()
     audioRef.current = audio
@@ -348,8 +344,22 @@ export function PlayerProvider({ children }) {
         setIsPlaying(false)
       }
     }
-    const onTimeUpdate = () => {
+    const onTimeUpdate = async () => {
       setCurrentTime(audio.currentTime)
+
+      // Check if we should increment play count for top tracks
+      if (playCountIncrementedRef.current) return
+
+      const currentTrack = queue[currentIndex]
+      if (!currentTrack || !currentTrack.id) return
+
+      // Threshold: 30 seconds or 90% of track duration (whichever is less)
+      const threshold = Math.min(30000, audio.duration * 0.9)
+      if (audio.currentTime >= threshold) {
+        playCountIncrementedRef.current = true
+        incrementPlayCount(currentTrack.id, currentTrack)
+          .catch((err) => console.error('VYBE: failed to increment play count', err))
+      }
     }
     const onLoadedMetadata = () => {
       if (Number.isFinite(audio.duration)) setDuration(audio.duration)
@@ -404,6 +414,7 @@ export function PlayerProvider({ children }) {
   }, [isPlaying, currentTrack, isNativePlatform])
 
   // Update media session notification when track changes (immediate metadata update)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!isNativePlatform || !currentTrack) return
 
@@ -420,6 +431,7 @@ export function PlayerProvider({ children }) {
   }, [currentTrack?.id, isNativePlatform, isPlaying, isShuffled, repeatMode, currentTime, duration])
 
   // Update position every 500ms for smooth notification progress
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!isNativePlatform || !currentTrack || !isPlaying) return
 
@@ -499,4 +511,4 @@ export function PlayerProvider({ children }) {
   )
 }
 
-export default PlayerProvider;
+export default PlayerProvider

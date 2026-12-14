@@ -1,4 +1,5 @@
 // React hook for playlists state management.
+/* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState, useCallback, useContext, createContext } from 'react'
 import {
   listPlaylists,
