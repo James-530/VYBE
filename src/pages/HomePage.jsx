@@ -5,12 +5,17 @@ import TrackRow from '../components/TrackRow.jsx'
 import { listHistory, clearHistory, listTracks } from '../lib/db.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
 
-const topTracks = [
-  { title: 'Midnight Drive', artist: 'Nova Waves' },
-  { title: 'Paper Hearts', artist: 'Lumen' },
-  { title: 'Gravity Falls', artist: 'Echo Park' },
-  { title: 'Slow Motion', artist: 'Kite & Coast' },
-]
+// Sort history entries by playCount descending, then by lastPlayed descending for ties
+function sortTopTracks(history) {
+  return [...history].sort((a, b) => {
+    // Primary sort: playCount descending
+    if ((b.playCount || 0) !== (a.playCount || 0)) {
+      return (b.playCount || 0) - (a.playCount || 0)
+    }
+    // Secondary sort: lastPlayed descending (more recent wins ties)
+    return b.lastPlayed - a.lastPlayed
+  })
+}
 
 async function loadRecentlyPlayed() {
   const history = await listHistory()
@@ -40,8 +45,44 @@ async function loadRecentlyPlayed() {
   })
 }
 
+async function loadTopTracks() {
+  // Get all history entries
+  const history = await listHistory()
+
+  // Sort by play count descending, get top 10
+  const sorted = sortTopTracks(history)
+  const top10 = sorted.slice(0, 10)
+
+  // Fetch all tracks to look up full track data by trackId
+  const allTracks = await listTracks()
+  const trackMap = new Map(allTracks.map(t => [t.id, t]))
+
+  // Combine with full track data, filter out unavailable tracks (no blob)
+  return top10
+    .map((h) => {
+      const track = trackMap.get(h.trackId)
+      return {
+        id: h.trackId,
+        track: track || {
+          id: h.trackId,
+          title: h.title,
+          artist: h.artist,
+          blob: h.blob,
+          duration: h.duration,
+          sourceUri: h.sourceUri,
+          sourceName: h.sourceName,
+        },
+        title: h.title,
+        artist: h.artist,
+        playCount: h.playCount || 0,
+      }
+    })
+    .filter(item => item.track?.blob)
+}
+
 function HomePage({ onOpenNowPlaying }) {
   const [recent, setRecent] = useState([])
+  const [topTracks, setTopTracks] = useState([])
   const [loading, setLoading] = useState(true)
   const { playTracks } = usePlayer()
 
@@ -54,8 +95,18 @@ function HomePage({ onOpenNowPlaying }) {
     }
   }
 
+  
   useEffect(() => {
-    loadRecentlyPlayed().then(setRecent).finally(() => setLoading(false))
+    Promise.all([loadRecentlyPlayed(), loadTopTracks()])
+      .then(([recentList, topList]) => {
+        setRecent(recentList)
+        setTopTracks(topList)
+        setLoading(false)
+      })
+      .catch((err) => {
+        console.error('VYBE HomePage: failed to load home data', err)
+        setLoading(false)
+      })
   }, [])
 
   if (loading) {
@@ -95,7 +146,10 @@ function HomePage({ onOpenNowPlaying }) {
                 />
               ))}
               <button
-                onClick={() => clearHistory().then(() => setRecent([]))}
+                onClick={() => clearHistory().then(() => {
+                  setRecent([])
+                  setTopTracks([])
+                })}
                 className="font-tech text-[11px] text-mute hover:text-bright focus-visible:ring-2 focus-visible:ring-glow px-2 py-1 rounded uppercase tracking-wider"
                 aria-label="Clear history"
               >
@@ -113,11 +167,24 @@ function HomePage({ onOpenNowPlaying }) {
             />
             <h2 className="text-lg font-bold text-bright">Top tracks</h2>
           </div>
-          <ul className="space-y-3">
-            {topTracks.map((track, i) => (
-              <TrackRow key={track.title} number={i + 1} {...track} />
-            ))}
-          </ul>
+          {topTracks.length === 0 ? (
+            <p className="font-tech text-[11px] text-mute uppercase tracking-wider">
+              No top tracks yet
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {topTracks.map((item, i) => (
+                <TrackRow
+                  key={item.id}
+                  number={i + 1}
+                  track={item.track}
+                  title={item.title}
+                  artist={item.artist}
+                  playlist={topTracks.map(t => t.track).filter(Boolean)}
+                />
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </>
