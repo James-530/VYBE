@@ -186,6 +186,11 @@ function LibraryPage() {
     setOpenMenuTrackId(null)
   }
 
+  // Deletes made from artist/album track lists remove the track from master state
+  const handleTrackDeleted = (trackId) => {
+    setTracks((prev) => prev.filter((t) => t.id !== trackId))
+  }
+
   useEffect(() => {
     listTracks()
       .then(async (loadedTracks) => {
@@ -764,13 +769,13 @@ function LibraryPage() {
 
       {activeTab === 'artists' && (
         <div className="mt-4">
-          <ArtistListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} />
+          <ArtistListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} onTrackDeleted={handleTrackDeleted} />
         </div>
       )}
 
       {activeTab === 'albums' && (
         <div className="mt-4">
-          <AlbumListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} />
+          <AlbumListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} onTrackDeleted={handleTrackDeleted} />
         </div>
       )}
     </>

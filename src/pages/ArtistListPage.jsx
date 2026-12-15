@@ -1,17 +1,21 @@
-import { useState, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import Header from '../components/Header.jsx'
 import TrackListPage from './TrackListPage.jsx'
 import { getArtists } from '../lib/library.js'
 
-function ArtistListPage({ tracks, loaded, storageError, showHeader = true }) {
-  const [artists, setArtists] = useState([])
-  const [selectedArtist, setSelectedArtist] = useState(null)
+function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTrackDeleted }) {
+  const [selectedArtistName, setSelectedArtistName] = useState(null)
 
-  useEffect(() => {
-    if (tracks) {
-      setArtists(getArtists(tracks))
-    }
+  // Compute artists from tracks - using useMemo avoids the set-state-in-effect lint error
+  const artists = useMemo(() => {
+    if (!tracks) return []
+    return getArtists(tracks)
   }, [tracks])
+
+  // Derive the selected artist from live data so deletes stay in sync
+  const selectedArtist = selectedArtistName
+    ? artists.find((a) => a.name === selectedArtistName)
+    : null
 
   if (!loaded) {
     return (
@@ -41,7 +45,8 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true }) {
         title={selectedArtist.name}
         subtitle={`${selectedArtist.trackCount} ${selectedArtist.trackCount === 1 ? 'track' : 'tracks'}`}
         tracks={selectedArtist.tracks}
-        onBack={() => setSelectedArtist(null)}
+        onTrackDeleted={onTrackDeleted}
+        onBack={() => setSelectedArtistName(null)}
       />
     )
   }
@@ -68,7 +73,7 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true }) {
               <li key={artist.name} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-4 py-3 min-w-0 overflow-x-hidden">
                 <button
                   type="button"
-                  onClick={() => setSelectedArtist(artist)}
+                  onClick={() => setSelectedArtistName(artist.name)}
                   className="flex-1 flex items-center gap-3 text-left min-w-0"
                 >
                   <div className="relative flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge overflow-hidden">

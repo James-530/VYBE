@@ -2,6 +2,29 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { formatDuration } from '../lib/metadata.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
 import { UNKNOWN_ARTIST } from '../lib/library.js'
+import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
+import { useFavoritesContext } from '../lib/useFavorites.jsx'
+import { deleteTrack } from '../lib/db.js'
+
+// Trash/bin icon
+const TrashIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </svg>
+)
+
+// Heart icons
+const HeartIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+)
+
+const HeartFilledIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={`h-4 w-4 flex-none ${className || ''}`}>
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+)
 
 // Three-dot ellipsis icon (filled)
 const EllipsisIcon = () => (
@@ -12,12 +35,41 @@ const EllipsisIcon = () => (
   </svg>
 )
 
-function TrackListPage({ title, subtitle, tracks, onBack }) {
+function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
   const [openMenuTrackId, setOpenMenuTrackId] = useState(null)
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
   const buttonRefs = useRef(new Map())
   const menuRef = useRef(null)
   const { playTracks, queue, currentIndex } = usePlayer()
+  const [showPlaylistPicker, setShowPlaylistPicker] = useState(false)
+  const [trackToAdd, setTrackToAdd] = useState(null)
+  const [showDeleteMenuConfirm, setShowDeleteMenuConfirm] = useState(false)
+  const [trackToDeleteMenu, setTrackToDeleteMenu] = useState(null)
+  const [showAddConfirm, setShowAddConfirm] = useState(false)
+  const { playlists, addTrack } = usePlaylistsContext()
+  const { isFavorite, toggleFavorite } = useFavoritesContext()
+
+  const handleAddToPlaylist = async (playlist) => {
+    if (!trackToAdd || !playlist) return
+    await addTrack(playlist.id, trackToAdd.id)
+    setTrackToAdd(null)
+    setShowPlaylistPicker(false)
+    setShowAddConfirm(true)
+    setTimeout(() => setShowAddConfirm(false), 2000)
+  }
+
+  const confirmDeleteMenuTrack = async () => {
+    if (!trackToDeleteMenu) return
+    try {
+      await deleteTrack(trackToDeleteMenu.id)
+      if (onTrackDeleted) onTrackDeleted(trackToDeleteMenu.id)
+    } catch (e) {
+      console.error('VYBE: failed to delete track', e)
+    }
+    setShowDeleteMenuConfirm(false)
+    setTrackToDeleteMenu(null)
+    setOpenMenuTrackId(null)
+  }
 
   const handleClickOutside = useCallback((e) => {
     if (openMenuTrackId === null) return
@@ -186,15 +238,137 @@ function TrackListPage({ title, subtitle, tracks, onBack }) {
               <button
                 type="button"
                 onClick={() => {
+                  const track = tracks.find((t) => t.id === openMenuTrackId)
+                  if (track) {
+                    setTrackToAdd(track)
+                    setShowPlaylistPicker(true)
+                  }
                   setOpenMenuTrackId(null)
                 }}
-                className="w-full px-3 py-2 text-left text-sm font-tech uppercase tracking-wider text-bright hover:bg-panel rounded-lg flex items-center gap-2"
+                className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
               >
-                <span className="block">view track</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
+                </svg>
+                <span>Add to playlist</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const track = tracks.find((t) => t.id === openMenuTrackId)
+                  if (track) {
+                    toggleFavorite(track)
+                  }
+                  setOpenMenuTrackId(null)
+                }}
+                className="w-full px-3 py-2 text-left text-sm text-bright hover:bg-panel rounded-lg flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+              >
+                {isFavorite(openMenuTrackId) ? <HeartFilledIcon className="text-glow" /> : <HeartIcon />}
+                <span>
+                  {isFavorite(openMenuTrackId) ? 'Remove from favorites' : 'Add to favorites'}
+                </span>
+              </button>
+              <hr className="border-edge/30 my-1" />
+              <button
+                type="button"
+                onClick={() => {
+                  const track = tracks.find((t) => t.id === openMenuTrackId)
+                  if (track) {
+                    setTrackToDeleteMenu(track)
+                    setShowDeleteMenuConfirm(true)
+                  }
+                  setOpenMenuTrackId(null)
+                }}
+                className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-panel rounded-lg flex items-center gap-2"
+              >
+                <TrashIcon aria-hidden="true" />
+                <span>Delete</span>
               </button>
             </div>
           )
         })()
+      )}
+
+      {/* Playlist picker modal */}
+      {showPlaylistPicker && trackToAdd && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+          <div className="max-h-[85dvh] overflow-y-auto bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+            <p className="mb-3 text-base font-tech text-bright break-words uppercase tracking-wider">
+              add "{trackToAdd.title}" to:
+            </p>
+
+            {playlists.length === 0 ? (
+              <p className="text-center text-sm font-tech text-pulse/90 mb-3 uppercase tracking-wider">
+                no playlists yet. create one from the playlists page.
+              </p>
+            ) : (
+              <ul className="mb-3 space-y-2 min-w-0 w-full max-h-64 overflow-y-auto">
+                {playlists.map((pl) => (
+                  <li key={pl.id} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => handleAddToPlaylist(pl)}
+                      className="w-full rounded-lg bg-panel px-3 py-2 text-left text-sm text-bright hover:bg-edge flex items-center gap-2"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 19V6l12-5v13M9 19l-6-5 6-5" />
+                      </svg>
+                      <span>{pl.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPlaylistPicker(false)}
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
+              >
+                cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirmation popup */}
+      {showDeleteMenuConfirm && trackToDeleteMenu && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+          <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+            <p className="mb-4 text-sm font-tech text-bright uppercase tracking-wider">
+              delete "{trackToDeleteMenu.title}"?
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDeleteMenuConfirm(false)
+                  setTrackToDeleteMenu(null)
+                  setOpenMenuTrackId(null)
+                }}
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
+              >
+                cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteMenuTrack}
+                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-tech uppercase tracking-wider"
+              >
+                delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation snackbar */}
+      {showAddConfirm && (
+        <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm font-tech uppercase tracking-wider">
+          track added
+        </div>
       )}
     </>
   )

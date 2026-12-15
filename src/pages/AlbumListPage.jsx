@@ -1,18 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import Header from '../components/Header.jsx'
 import AlbumCard from '../components/AlbumCard.jsx'
 import TrackListPage from './TrackListPage.jsx'
 import { getAlbums } from '../lib/library.js'
 
-function AlbumListPage({ tracks, loaded, storageError, showHeader = true }) {
-  const [albums, setAlbums] = useState([])
-  const [selectedAlbum, setSelectedAlbum] = useState(null)
+function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrackDeleted }) {
+  const [selectedAlbumKey, setSelectedAlbumKey] = useState(null)
 
-  useEffect(() => {
-    if (tracks) {
-      setAlbums(getAlbums(tracks))
-    }
+  // Compute albums from tracks - using useMemo avoids the set-state-in-effect lint error
+  const albums = useMemo(() => {
+    if (!tracks) return []
+    return getAlbums(tracks)
   }, [tracks])
+
+  // Derive the selected album from live data so deletes stay in sync
+  const selectedAlbum = selectedAlbumKey
+    ? albums.find((a) => `${a.artist}|${a.name}` === selectedAlbumKey)
+    : null
 
   if (!loaded) {
     return (
@@ -40,7 +44,8 @@ function AlbumListPage({ tracks, loaded, storageError, showHeader = true }) {
         title={selectedAlbum.name}
         subtitle={selectedAlbum.artist}
         tracks={selectedAlbum.tracks}
-        onBack={() => setSelectedAlbum(null)}
+        onTrackDeleted={onTrackDeleted}
+        onBack={() => setSelectedAlbumKey(null)}
       />
     )
   }
@@ -69,7 +74,7 @@ function AlbumListPage({ tracks, loaded, storageError, showHeader = true }) {
                 title={album.name}
                 artist={album.artist}
                 trackCount={album.trackCount}
-                onOpenPlayer={() => setSelectedAlbum(album)}
+                onOpenPlayer={() => setSelectedAlbumKey(`${album.artist}|${album.name}`)}
               />
             ))}
           </div>
