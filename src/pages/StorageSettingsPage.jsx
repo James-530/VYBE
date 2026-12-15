@@ -141,6 +141,8 @@ function StorageSettingsPage({ onBack }) {
     )
     if (!confirmed) return
 
+    setLoading(true)
+    setError(null)
     try {
       // Clear tracks
       const allTracks = await listTracks()
@@ -161,6 +163,8 @@ function StorageSettingsPage({ onBack }) {
     } catch (e) {
       console.error('Failed to clear data:', e)
       setError('Failed to clear some data. Try again.')
+    } finally {
+      setLoading(false)
     }
   }
 
