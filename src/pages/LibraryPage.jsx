@@ -309,11 +309,18 @@ function LibraryPage() {
         </p>
       )}
 
+      {/* Confirmation snackbar at top of main content */}
+      {showAddConfirm && (
+        <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm font-tech uppercase tracking-wider">
+          track added
+        </div>
+      )}
+
       {/* Permission required dialog */}
       {needsPermission && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
           <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
-            <p className="mb-4 text-sm font-tech text-bright text-center uppercase tracking-wider">
+            <p className="mb-4 text-sm font-tech text-bright text-center uppercase tracking-wider whitespace-nowrap">
               enable "music and audio" permission to scan device tracks
             </p>
             <div className="flex gap-2">
@@ -336,13 +343,6 @@ function LibraryPage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Confirmation snackbar */}
-      {showAddConfirm && (
-        <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm font-tech uppercase tracking-wider">
-          track added
         </div>
       )}
 
@@ -377,14 +377,16 @@ function LibraryPage() {
         </div>
       )}
 
-      {loaded && !storageError && !hasTracks && !needsPermission && (
-        <div className="flex flex-col items-center gap-4 px-4 pt-4">
-          <p className="text-lg font-tech text-bright uppercase tracking-wider">no signal yet</p>
-          <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
-            device tracks appear here once discovered
-          </p>
-        </div>
-      )}
+      <div className="px-4">
+        {loaded && !storageError && !hasTracks && !needsPermission && (
+          <div className="flex flex-col items-center gap-4 pt-4">
+            <p className="text-lg font-tech text-bright uppercase tracking-wider">no signal yet</p>
+            <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+              device tracks appear here once discovered
+            </p>
+          </div>
+        )}
+      </div>
 
       {activeTab === 'songs' && hasTracks && (
         <div className="mt-4 px-4 min-w-0 overflow-x-hidden">
@@ -398,7 +400,7 @@ function LibraryPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search title, artist, album"
               aria-label="Search library"
-              className="font-tech min-w-0 flex-1 rounded-lg border border-edge bg-panel2 px-3 py-2 text-sm text-bright placeholder:text-mute focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
+              className="font-tech min-w-0 flex-1 rounded-lg border border-edge bg-panel2 px-3 py-2 text-sm text-bright placeholder:text-mute focus:outline-none focus:ring-2 focus:ring-glow focus:border-glow focus:shadow-glow-neon uppercase tracking-wider"
             />
             <button
               type="button"

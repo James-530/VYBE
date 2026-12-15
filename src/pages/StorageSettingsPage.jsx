@@ -42,6 +42,16 @@ const InfoIcon = () => (
   </svg>
 )
 
+// Music and audio permission icon (speaker with waves)
+const MusicPermissionIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3 9v6h6l8 8V1H9v6H3zM15 9v6" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M17 9v6" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9v6" />
+    <path d="M21 5l-2 14" />
+  </svg>
+)
+
 
 function StorageSettingsPage({ onBack }) {
   const [tracksCount, setTracksCount] = useState(0)
@@ -254,6 +264,30 @@ function StorageSettingsPage({ onBack }) {
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Music and Audio Permission Section */}
+        <div className="rounded-xl bg-panel2 px-4 py-4">
+          <div className="flex items-center gap-3 mb-3">
+            <MusicPermissionIcon />
+            <h3 className="font-tech text-sm text-bright uppercase tracking-wider">Music Access</h3>
+          </div>
+          <p className="font-tech text-xs text-pulse/90 mb-3 whitespace-nowrap">
+            enable "music and audio" permission to scan device tracks
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (window.Android && window.Android.openAppSettings) {
+                window.Android.openAppSettings()
+              } else {
+                alert('Open app settings from device settings')
+              }
+            }}
+            className="flex items-center justify-center gap-2 rounded-lg bg-glow px-3 py-2 font-tech uppercase tracking-wider text-night glow-neon transition-all w-full"
+          >
+            <span>open settings</span>
+          </button>
         </div>
 
         {/* Clear Cache Section */}
