@@ -366,6 +366,7 @@ export function PlayerProvider({ children }) {
       }
     }
     const onTimeUpdate = async () => {
+      const { queue, currentIndex } = positionRef.current
       setCurrentTime(audio.currentTime)
 
       // Check if we should increment play count for top tracks
@@ -375,7 +376,7 @@ export function PlayerProvider({ children }) {
       if (!currentTrack || !currentTrack.id) return
 
       // Threshold: 30 seconds or 90% of track duration (whichever is less)
-      const threshold = Math.min(30000, audio.duration * 0.9)
+      const threshold = Math.min(30000, (audio.duration || 0) * 0.9)
       if (audio.currentTime >= threshold) {
         playCountIncrementedRef.current = true
         incrementPlayCount(currentTrack.id, currentTrack)
@@ -386,6 +387,16 @@ export function PlayerProvider({ children }) {
       if (Number.isFinite(audio.duration)) setDuration(audio.duration)
     }
     const onEnded = () => {
+      const { queue, currentIndex } = positionRef.current
+
+      // Increment play count when track finishes naturally
+      // (Android WebView may throttle timeupdate events, missing threshold check)
+      if (!playCountIncrementedRef.current && currentIndex >= 0 && queue[currentIndex]?.id) {
+        playCountIncrementedRef.current = true
+        incrementPlayCount(queue[currentIndex].id, queue[currentIndex])
+          .catch((err) => console.error('VYBE: failed to increment play count', err))
+      }
+
       // Don't auto-next if we're in the middle of a manual track transition
       if (!pendingPlayRef.current) {
         next()

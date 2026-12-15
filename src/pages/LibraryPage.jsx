@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
+import { SkeletonTrackList, SkeletonBase, SkeletonSectionHeader } from '../components/Skeleton.jsx'
 import ArtistListPage from './ArtistListPage.jsx'
 import AlbumListPage from './AlbumListPage.jsx'
 import { listTracks, deleteTrack as dbDeleteTrack, addTrack as dbAddTrack, updateTracks, isDuplicate } from '../lib/db.js'
@@ -281,119 +282,168 @@ function LibraryPage() {
 
   const visibleTracks = sortTracks(filterTracks(tracks, searchQuery), sortId)
 
-  return (
-    <>
-      <Header title="Library" subtitle="Digital Frequency — Everything on your device" signalDot />
-
-      {/* Sub-tab navigation */}
-      <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
-        {['songs', 'artists', 'albums', 'favorites'].map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setActiveTab(tab)}
-            className={`flex-1 py-2 text-sm font-tech uppercase tracking-wider rounded-lg transition-colors ${
-              activeTab === tab
-                ? 'bg-glow text-night glow-neon'
-                : 'text-pulse/70 hover:text-bright hover:bg-panel'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {storageError && (
-        <p className="px-4 pb-4 text-sm font-tech text-pulse/90 uppercase tracking-wider">
-          storage not available
-        </p>
-      )}
-
-      {/* Confirmation snackbar at top of main content */}
-      {showAddConfirm && (
-        <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm font-tech uppercase tracking-wider">
-          track added
-        </div>
-      )}
-
-      {/* Permission required dialog */}
-      {needsPermission && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
-          <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
-            <p className="mb-4 text-sm font-tech text-bright text-center uppercase tracking-wider whitespace-nowrap">
-              enable "music and audio" permission to scan device tracks
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setNeedsPermission(false)}
-                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
-              >
-                cancel
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await openAppSettings()
-                  setNeedsPermission(false)
-                }}
-                className="flex-1 rounded-lg bg-glow px-3 py-2 text-sm text-night font-tech uppercase tracking-wider"
-              >
-                open settings
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Delete confirmation popup */}
-      {showDeleteMenuConfirm && trackToDeleteMenu && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
-          <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
-            <p className="mb-4 text-sm font-tech text-bright uppercase tracking-wider">
-              delete "{trackToDeleteMenu.title}"?
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDeleteMenuConfirm(false)
-                  setTrackToDeleteMenu(null)
-                  setOpenMenuTrackId(null)
-                }}
-                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
-              >
-                cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmDeleteMenuTrack}
-                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-tech uppercase tracking-wider"
-              >
-                delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+  const renderTabSkeleton = () => {
+    return (
       <div className="px-4">
-        {loaded && !storageError && !hasTracks && !needsPermission && (
-          <div className="flex flex-col items-center gap-4 pt-4">
-            <p className="text-lg font-tech text-bright uppercase tracking-wider">no signal yet</p>
-            <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
-              device tracks appear here once discovered
-            </p>
+        {/* Sub-tab navigation skeleton */}
+        <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
+          {[1, 2, 3, 4].map((_, i) => (
+            <SkeletonBase
+              key={i}
+              className="h-8 flex-1 rounded-lg bg-edge"
+              delay={i * 50}
+            />
+          ))}
+        </div>
+        {activeTab === 'songs' && <SkeletonTrackList count={5} staggerBase={100} />}
+        {activeTab === 'favorites' && (
+          <>
+            <SkeletonSectionHeader staggerDelay={150} />
+            <SkeletonTrackList count={5} staggerBase={250} />
+          </>
+        )}
+        {activeTab === 'artists' && (
+          <ul className="space-y-3 pt-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <SkeletonSectionHeader
+                key={i}
+                staggerDelay={100 + i * 100}
+              />
+            ))}
+          </ul>
+        )}
+        {activeTab === 'albums' && (
+          <div className="space-y-3 pt-3">
+            <SkeletonSectionHeader staggerDelay={100} />
+            <div className="flex gap-4 overflow-x-auto px-1">
+              {[1, 2, 3, 4, 5].map((_, i) => (
+                <SkeletonBase
+                  key={i}
+                  className="h-20 w-20 rounded-lg bg-edge"
+                  delay={200 + i * 100}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>
+    )
+  }
+
+  const renderTabContent = () => {
+    return (
+      <>
+        <Header title="Library" subtitle="Digital Frequency — Everything on your device" signalDot />
+
+        {/* Sub-tab navigation */}
+        <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
+          {['songs', 'artists', 'albums', 'favorites'].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              className={`flex-1 py-2 text-sm font-tech uppercase tracking-wider rounded-lg transition-colors ${
+                activeTab === tab
+                  ? 'bg-glow text-night glow-neon'
+                  : 'text-pulse/70 hover:text-bright hover:bg-panel'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        {storageError && (
+          <p className="px-4 pb-4 text-sm font-tech text-pulse/90 uppercase tracking-wider">
+            storage not available
+          </p>
+        )}
+
+        {/* Confirmation snackbar at top of main content */}
+        {showAddConfirm && (
+          <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm font-tech uppercase tracking-wider">
+            track added
+          </div>
+        )}
+
+        {/* Permission required dialog */}
+        {needsPermission && (
+          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+            <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+              <p className="mb-4 text-sm font-tech text-bright text-center uppercase tracking-wider">
+                enable "music and audio" permission to scan device tracks
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNeedsPermission(false)}
+                  className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider whitespace-nowrap"
+                >
+                  cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await openAppSettings()
+                    setNeedsPermission(false)
+                  }}
+                  className="flex-1 rounded-lg bg-glow px-3 py-2 text-sm text-night font-tech uppercase tracking-wider whitespace-nowrap"
+                >
+                  open settings
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete confirmation popup */}
+        {showDeleteMenuConfirm && trackToDeleteMenu && (
+          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+            <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+              <p className="mb-4 text-sm font-tech text-bright uppercase tracking-wider">
+                delete "{trackToDeleteMenu.title}"?
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDeleteMenuConfirm(false)
+                    setTrackToDeleteMenu(null)
+                    setOpenMenuTrackId(null)
+                  }}
+                  className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
+                >
+                  cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmDeleteMenuTrack}
+                  className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-tech uppercase tracking-wider"
+                >
+                  delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="px-4">
+          {loaded && !storageError && !hasTracks && !needsPermission && (
+            <div className="flex flex-col items-center gap-4 pt-4">
+              <p className="text-lg font-tech text-bright uppercase tracking-wider">no signal yet</p>
+              <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+                device tracks appear here once discovered
+              </p>
+            </div>
+          )}
+        </div>
 
       {activeTab === 'songs' && hasTracks && (
         <div className="mt-4 px-4 min-w-0 overflow-x-hidden">
           {status && <p className="mb-4 text-sm text-mute min-w-0">{status}</p>}
 
           {/* Search and sort controls */}
-          <div className="mb-4 flex items-center gap-2">
+          <div className="mb-4 flex items-center gap-2 mt-2">
             <input
               type="search"
               value={searchQuery}
@@ -780,6 +830,13 @@ function LibraryPage() {
           <AlbumListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} onTrackDeleted={handleTrackDeleted} />
         </div>
       )}
+    </>
+  )
+}
+
+  return (
+    <>
+      {loaded ? renderTabContent() : renderTabSkeleton()}
     </>
   )
 }

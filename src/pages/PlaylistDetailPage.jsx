@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
+import { SkeletonTrackList, SkeletonSectionHeader } from '../components/Skeleton.jsx'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 import { useFavoritesContext } from '../lib/useFavorites.jsx'
 import { listTracks } from '../lib/db.js'
@@ -133,11 +134,10 @@ function PlaylistDetailPage({ playlistId, onBack }) {
     setTimeout(adjustPosition, 0)
   }, [openMenuTrackId])
 
-  // Show spinner only when still waiting for playlist data to load
   if (!loaded || loadingTracks) {
     return (
       <>
-        <Header title="Playlist" />
+        <Header title="Playlist" subtitle="Digital Frequency" signalDot />
         <button
           type="button"
           onClick={onBack}
@@ -148,15 +148,10 @@ function PlaylistDetailPage({ playlistId, onBack }) {
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
           </svg>
         </button>
-        {!loaded ? (
-          <div className="flex flex-1 items-center justify-center p-5">
-            <div className="w-8 h-8 animate-spin rounded-full border-2 border-glow border-t-transparent" />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-4 pt-8 px-4">
-            <p className="text-lg font-tech text-bright uppercase tracking-wider">loading playlist...</p>
-          </div>
-        )}
+        <div className="pt-16 px-4">
+          <SkeletonSectionHeader staggerDelay={0} />
+          <SkeletonTrackList count={5} staggerBase={100} />
+        </div>
       </>
     )
   }

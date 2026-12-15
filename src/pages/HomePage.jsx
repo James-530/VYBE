@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react'
 import Header from '../components/Header.jsx'
 import AlbumCard from '../components/AlbumCard.jsx'
 import TrackRow from '../components/TrackRow.jsx'
+import {
+  SkeletonHeader,
+  SkeletonSectionHeader,
+  SkeletonAlbumRow,
+  SkeletonTrackList,
+  SkeletonButton
+} from '../components/Skeleton.jsx'
 import { listHistory, clearHistory, listTracks } from '../lib/db.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
 
@@ -77,7 +84,7 @@ async function loadTopTracks() {
         playCount: h.playCount || 0,
       }
     })
-    .filter(item => item.track?.blob)
+    .filter(item => item.track?.blob || item.track?.sourceUri)
 }
 
 function HomePage({ onOpenNowPlaying }) {
@@ -111,9 +118,21 @@ function HomePage({ onOpenNowPlaying }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-night p-5">
-        <p className="text-mute">Loading...</p>
-      </div>
+      <>
+        <SkeletonHeader staggerDelay={0} />
+        <div className="grid-texture space-y-8 px-5">
+          <section>
+            <SkeletonSectionHeader text="Recently played" staggerDelay={0} />
+            <SkeletonAlbumRow count={5} staggerBase={100} />
+          </section>
+
+          <section>
+            <SkeletonSectionHeader text="Top tracks" staggerDelay={0} />
+            <SkeletonButton text="play all" staggerDelay={0} />
+            <SkeletonTrackList count={3} staggerBase={200} />
+          </section>
+        </div>
+      </>
     )
   }
 

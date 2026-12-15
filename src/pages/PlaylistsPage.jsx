@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 import Header from '../components/Header.jsx'
+import { SkeletonPlaylistItem } from '../components/Skeleton.jsx'
 
 // Plus icon
 const PlusIcon = () => (
@@ -154,10 +155,10 @@ function PlaylistsPage({ onPlaylistTap }) {
       />
 
       {!loaded && (
-        <div className="px-4 pt-4">
-          <p className="text-sm font-tech text-pulse/90 uppercase tracking-wider">
-            initializing...
-          </p>
+        <div className="space-y-3 px-5 pt-3">
+          {[1, 2, 3, 4, 5].map((_, i) => (
+            <SkeletonPlaylistItem key={i} staggerDelay={i * 100} />
+          ))}
         </div>
       )}
 

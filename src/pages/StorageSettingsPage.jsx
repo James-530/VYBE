@@ -272,7 +272,7 @@ function StorageSettingsPage({ onBack }) {
             <MusicPermissionIcon />
             <h3 className="font-tech text-sm text-bright uppercase tracking-wider">Music Access</h3>
           </div>
-          <p className="font-tech text-xs text-pulse/90 mb-3 whitespace-nowrap">
+          <p className="font-tech text-xs text-pulse/90 mb-3">
             enable "music and audio" permission to scan device tracks
           </p>
           <button
@@ -284,7 +284,7 @@ function StorageSettingsPage({ onBack }) {
                 alert('Open app settings from device settings')
               }
             }}
-            className="flex items-center justify-center gap-2 rounded-lg bg-glow px-3 py-2 font-tech uppercase tracking-wider text-night glow-neon transition-all w-full"
+            className="flex items-center justify-center gap-2 rounded-lg bg-glow px-3 py-2 font-tech uppercase tracking-wider text-night glow-neon transition-all w-full whitespace-nowrap"
           >
             <span>open settings</span>
           </button>
