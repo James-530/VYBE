@@ -33,7 +33,6 @@ function NowPlayingPage({ onBack }) {
   const displayTime = formatDuration(Math.floor(currentTime))
   const totalTime = formatDuration(Math.floor(duration) || 0)
   const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0
-  const circumference = 2 * Math.PI * 45 // 2πr for r=45
 
   return (
     <div className="grid-texture flex h-full flex-col bg-night">

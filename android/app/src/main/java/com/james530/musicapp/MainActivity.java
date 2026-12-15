@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.james530.musicapp.plugins.AudioPickerPlugin;
 import com.james530.musicapp.plugins.MediaSessionPlugin;
+import com.james530.musicapp.plugins.SharePlugin;
 
 public class MainActivity extends BridgeActivity {
 
@@ -16,6 +17,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AudioPickerPlugin.class);
         registerPlugin(MediaSessionPlugin.class);
+        registerPlugin(SharePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 

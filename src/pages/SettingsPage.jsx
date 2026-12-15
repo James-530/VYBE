@@ -1,8 +1,8 @@
 import Header from '../components/Header.jsx'
 
-const OPTIONS = ['Appearance', 'Audio quality', 'About VYBE']
+const OPTIONS = ['Appearance', 'Storage', 'Playback', 'Privacy']
 
-function SettingsPage() {
+function SettingsPage({ onNavigate }) {
   return (
     <>
       <Header title="Settings" subtitle="Digital Frequency — App preferences" signalDot />
@@ -12,14 +12,13 @@ function SettingsPage() {
           <button
             key={name}
             type="button"
-            className="flex w-full items-center justify-between rounded-xl bg-panel px-4 py-4 text-left"
+            onClick={() => onNavigate?.(name.toLowerCase())}
+            className="flex w-full items-center justify-between rounded-xl bg-panel px-4 py-4 text-left hover:bg-panel2/50 transition-colors duration-150"
           >
             <span className="font-semibold text-bright">{name}</span>
             <span className="text-pulse/70">›</span>
           </button>
         ))}
-
-        <p className="pt-4 text-center text-xs font-tech text-pulse/90 uppercase tracking-wider">VYBE v0.1.0</p>
       </div>
     </>
   )

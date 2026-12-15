@@ -32,8 +32,14 @@ export function PlayerProvider({ children }) {
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(null)
   const [playError, setPlayError] = useState(false)
-  const [isShuffled, setIsShuffled] = useState(false)
-  const [repeatMode, setRepeatMode] = useState('off')
+  const [isShuffled, setIsShuffled] = useState(() => {
+    const saved = localStorage.getItem('vybe-shuffleDefault')
+    return saved === 'true'
+  })
+  const [repeatMode, setRepeatMode] = useState(() => {
+    const saved = localStorage.getItem('vybe-repeatMode')
+    return saved || 'off'
+  })
 
   // Event listeners are attached once (below), so they read the latest
   // queue and index through this ref instead of a stale closure.
@@ -43,6 +49,20 @@ export function PlayerProvider({ children }) {
     isShuffledRef.current = isShuffled
     repeatModeRef.current = repeatMode
   }, [queue, currentIndex, isShuffled, repeatMode])
+
+  // Listen for localStorage changes from other tabs/components
+  useEffect(() => {
+    const handleStorageChange = (e) => {
+      if (e.key === 'vybe-shuffleDefault') {
+        setIsShuffled(e.newValue === 'true')
+      } else if (e.key === 'vybe-repeatMode') {
+        setRepeatMode(e.newValue || 'off')
+      }
+    }
+
+    window.addEventListener('storage', handleStorageChange)
+    return () => window.removeEventListener('storage', handleStorageChange)
+  }, [])
 
   // Track when we're intentionally transitioning tracks - used to delay
   // pause event handling during src changes
@@ -309,6 +329,8 @@ export function PlayerProvider({ children }) {
 
   const toggleRepeat = useCallback(() => setRepeatMode((m) => (m === 'off' ? 'all' : m === 'all' ? 'one' : 'off')), [setRepeatMode])
 
+  const setRepeatModeCallback = useCallback((value) => setRepeatMode(value), [setRepeatMode])
+
   // Counter for throttling onTimeUpdate calls
   const timeUpdateCountRef = useRef(0)
 
@@ -330,7 +352,6 @@ export function PlayerProvider({ children }) {
     }
   }, [currentIndex, queue])
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const audio = new Audio()
     audioRef.current = audio
@@ -414,7 +435,6 @@ export function PlayerProvider({ children }) {
   }, [isPlaying, currentTrack, isNativePlatform])
 
   // Update media session notification when track changes (immediate metadata update)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!isNativePlatform || !currentTrack) return
 
@@ -431,7 +451,6 @@ export function PlayerProvider({ children }) {
   }, [currentTrack?.id, isNativePlatform, isPlaying, isShuffled, repeatMode, currentTime, duration])
 
   // Update position every 500ms for smooth notification progress
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!isNativePlatform || !currentTrack || !isPlaying) return
 
@@ -504,7 +523,7 @@ export function PlayerProvider({ children }) {
 
   return (
     <PlayerContext.Provider
-      value={{ queue, currentIndex, isPlaying, currentTime, duration, playError, playTracks, togglePlay, next, previous, seek, isShuffled, toggleShuffle, repeatMode, toggleRepeat, getNextTrackIndex }}
+      value={{ queue, currentIndex, isPlaying, currentTime, duration, playError, playTracks, togglePlay, next, previous, seek, isShuffled, toggleShuffle, repeatMode, setRepeatMode: setRepeatModeCallback, toggleRepeat, getNextTrackIndex }}
     >
       {children}
     </PlayerContext.Provider>

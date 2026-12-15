@@ -6,6 +6,10 @@ import LibraryPage from "./pages/LibraryPage.jsx";
 import PlaylistsPage from "./pages/PlaylistsPage.jsx";
 import PlaylistDetailPage from "./pages/PlaylistDetailPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
+import AppearanceSettingsPage from "./pages/AppearanceSettingsPage.jsx";
+import StorageSettingsPage from "./pages/StorageSettingsPage.jsx";
+import PlaybackSettingsPage from "./pages/PlaybackSettingsPage.jsx";
+import PrivacySettingsPage from "./pages/PrivacySettingsPage.jsx";
 import NowPlayingPage from "./pages/NowPlayingPage.jsx";
 import { PlayerProvider } from "./lib/PlayerContext.jsx";
 import { PlaylistsProvider } from "./lib/usePlaylists.jsx";
@@ -16,6 +20,10 @@ const PAGES = {
   library: LibraryPage,
   playlists: PlaylistsPage,
   settings: SettingsPage,
+  appearance: AppearanceSettingsPage,
+  storage: StorageSettingsPage,
+  playback: PlaybackSettingsPage,
+  privacy: PrivacySettingsPage,
 };
 
 function App() {
@@ -23,8 +31,11 @@ function App() {
   const [showNowPlaying, setShowNowPlaying] = useState(false);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState(null);
   const [nowPlayingSource, setNowPlayingSource] = useState(null);
-  const Page = PAGES[activeTab];
+  const [settingsSection, setSettingsSection] = useState(null);
+
+  const Page = PAGES[activeTab === "settings" && settingsSection ? settingsSection : activeTab];
   const isDetailView = selectedPlaylistId !== null;
+  const isSettingsDetail = activeTab === "settings" && settingsSection;
 
   const goBackToPlaylists = () => setSelectedPlaylistId(null);
 
@@ -35,10 +46,19 @@ function App() {
 
   const closeNowPlaying = () => setShowNowPlaying(false);
 
+  const navigateToSettingsSection = (section) => {
+    setSettingsSection(section);
+  };
+
+  const goBackFromSettings = () => {
+    setSettingsSection(null);
+  };
+
   // Switching tabs also closes the playlist detail view and now playing
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setSelectedPlaylistId(null);
+    setSettingsSection(null);
     setShowNowPlaying(false);
   };
 
@@ -69,6 +89,28 @@ function App() {
                   onTabChange={handleTabChange}
                 />
               </>
+            ) : isSettingsDetail ? (
+              <>
+                <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+                  {Page === AppearanceSettingsPage && (
+                    <AppearanceSettingsPage onBack={goBackFromSettings} />
+                  )}
+                  {Page === StorageSettingsPage && (
+                    <StorageSettingsPage onBack={goBackFromSettings} />
+                  )}
+                  {Page === PlaybackSettingsPage && (
+                    <PlaybackSettingsPage onBack={goBackFromSettings} />
+                  )}
+                  {Page === PrivacySettingsPage && (
+                    <PrivacySettingsPage onBack={goBackFromSettings} />
+                  )}
+                </main>
+                <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
+                <BottomNav
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                />
+              </>
             ) : (
               <>
                 {/* flex-1 min-h-0: page scrolls independently, header/nav stay put */}
@@ -76,6 +118,7 @@ function App() {
                   <Page
                     onPlaylistTap={(id) => setSelectedPlaylistId(id)}
                     onOpenNowPlaying={openNowPlaying}
+                    onNavigate={navigateToSettingsSection}
                   />
                 </main>
 

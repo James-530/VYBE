@@ -163,6 +163,53 @@ export function isDuplicate(track, existingTracks) {
   )
 }
 
+// Finds duplicate tracks (same sourceName, size, sourceLastModified).
+// Returns array of track IDs to remove (keeps first occurrence, removes later ones).
+export function findDuplicateTrackIds(tracks) {
+  const seen = new Map()
+  const duplicates = []
+
+  for (const track of tracks) {
+    const key = `${track.sourceName}|${track.size}|${track.sourceLastModified}`
+    if (seen.has(key)) {
+      duplicates.push(track.id)
+    } else {
+      seen.set(key, track.id)
+    }
+  }
+
+  return duplicates
+}
+
+// Removes duplicate tracks from the library.
+// Returns count of removed duplicates.
+export async function removeDuplicateTracks() {
+  const db = await openDb()
+  try {
+    const tx = db.transaction('tracks', 'readwrite')
+    const store = tx.objectStore('tracks')
+    const allTracks = await requestAsPromise(store.getAll())
+
+    const duplicateIds = findDuplicateTrackIds(allTracks)
+
+    for (const id of duplicateIds) {
+      await requestAsPromise(store.delete(id))
+    }
+
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve
+      tx.onerror = () => reject(tx.error)
+    })
+
+    return duplicateIds.length
+  } catch (e) {
+    console.error('VYBE: removeDuplicateTracks failed', e)
+    throw e
+  } finally {
+    db.close()
+  }
+}
+
 // Increments play count for a track in the history.
 // Creates entry with playCount: 1 if track doesn't exist in history.
 // Used when a track has been played past the threshold (e.g., 30s or full duration).

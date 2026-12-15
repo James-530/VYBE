@@ -128,6 +128,23 @@ export async function addTrackToPlaylist(playlistId, trackId) {
   }
 }
 
+// Deletes all playlists. Returns true when all deleted.
+export async function deleteAllPlaylists() {
+  const db = await openDb()
+  try {
+    const tx = db.transaction('playlists', 'readwrite')
+    const store = tx.objectStore('playlists')
+    await new Promise((resolve, reject) => {
+      const request = store.clear()
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
+    return true
+  } finally {
+    db.close()
+  }
+}
+
 // Removes a track from a playlist. Returns true when removed.
 export async function removeTrackFromPlaylist(playlistId, trackId) {
   const db = await openDb()
