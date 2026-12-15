@@ -1,4 +1,5 @@
 import Header from '../components/Header.jsx'
+import { SkeletonBase, SkeletonHeader } from '../components/Skeleton.jsx'
 import { useEffect, useState } from 'react'
 
 // Theme icon - gear (we only support dark mode, so this is informational)
@@ -25,6 +26,13 @@ function AppearanceSettingsPage({ onBack }) {
   const [fontSize, setFontSize] = useState(() => {
     return localStorage.getItem('vybe-fontSize') || 'medium'
   })
+  const [ready, setReady] = useState(false)
+
+  // Brief skeleton when opening the page
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReady(true), 300)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   // Apply font size to document
   useEffect(() => {
@@ -40,6 +48,22 @@ function AppearanceSettingsPage({ onBack }) {
     // Save to localStorage
     localStorage.setItem('vybe-fontSize', fontSize)
   }, [fontSize])
+
+  if (!ready) {
+    return (
+      <>
+        <SkeletonHeader staggerDelay={0} />
+        <div className="space-y-3 px-5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rounded-xl bg-panel2 px-4 py-4">
+              <SkeletonBase className="h-4 w-1/3 rounded bg-edge" delay={100 + i * 100} />
+              <SkeletonBase className="mt-3 h-3 w-2/3 rounded bg-edge" delay={150 + i * 100} />
+            </div>
+          ))}
+        </div>
+      </>
+    )
+  }
 
   return (
     <>

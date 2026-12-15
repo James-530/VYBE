@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import Header from '../components/Header.jsx'
 import TrackListPage from './TrackListPage.jsx'
+import { SkeletonBase } from '../components/Skeleton.jsx'
 import { getArtists } from '../lib/library.js'
 
 function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTrackDeleted }) {
@@ -21,9 +22,17 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTra
     return (
       <>
         {showHeader && <Header title="Artists" subtitle="Digital Frequency — Your artists" signalDot />}
-        <div className="flex flex-1 items-center justify-center p-5">
-          <div className="w-8 h-8 animate-spin rounded-full border-2 border-glow border-t-transparent" />
-        </div>
+        <ul className="space-y-2 px-4 min-w-0">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <li key={i} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-4 py-3">
+              <SkeletonBase className="h-12 w-12 shrink-0 rounded-lg bg-edge" delay={i * 100} />
+              <div className="min-w-0 flex-1">
+                <SkeletonBase className="h-4 w-1/2 rounded bg-edge" delay={50 + i * 100} />
+                <SkeletonBase className="mt-2 h-3 w-1/4 rounded bg-edge" delay={100 + i * 100} />
+              </div>
+            </li>
+          ))}
+        </ul>
       </>
     )
   }

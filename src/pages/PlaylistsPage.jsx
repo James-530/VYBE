@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 import Header from '../components/Header.jsx'
-import { SkeletonPlaylistItem } from '../components/Skeleton.jsx'
+import { SkeletonPlaylistItem, SkeletonHeader } from '../components/Skeleton.jsx'
 
 // Plus icon
 const PlusIcon = () => (
@@ -31,6 +31,7 @@ function PlaylistsPage({ onPlaylistTap }) {
   const [newPlaylistName, setNewPlaylistName] = useState('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [playlistToDelete, setPlaylistToDelete] = useState(null)
+  const [opening, setOpening] = useState(true)
   const inputRef = useRef(null)
   const modalRef = useRef(null)
   const { create, delete: deletePlaylist, playlists, loaded } = usePlaylistsContext()
@@ -40,6 +41,12 @@ function PlaylistsPage({ onPlaylistTap }) {
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
   const buttonRefs = useRef(new Map())
   const menuRef = useRef(null)
+
+  // 300ms skeleton on every tab open (repeat visits too, since loaded is cached in context)
+  useEffect(() => {
+    const timer = setTimeout(() => setOpening(false), 300)
+    return () => clearTimeout(timer)
+  }, [])
 
   // Close menu when clicking outside (but not on the menu itself)
   const handleClickOutside = useCallback((e) => {
@@ -148,21 +155,33 @@ function PlaylistsPage({ onPlaylistTap }) {
 
   return (
     <>
-      <Header
-        title="Playlists"
-        subtitle="Digital Frequency — Your collections"
-        signalDot
-      />
-
-      {!loaded && (
-        <div className="space-y-3 px-5 pt-3">
-          {[1, 2, 3, 4, 5].map((_, i) => (
-            <SkeletonPlaylistItem key={i} staggerDelay={i * 100} />
-          ))}
-        </div>
+      {!loaded || opening ? (
+        <SkeletonHeader staggerDelay={0} />
+      ) : (
+        <Header
+          title="Playlists"
+          subtitle="Digital Frequency — Your collections"
+          signalDot
+        />
       )}
 
-      {loaded && (
+      {!loaded || opening ? (
+        <div className="space-y-3 px-5 pt-3">
+          {/* "+ new playlist" dashed button skeleton - matches real button layout */}
+          <div
+            className="w-full rounded-xl border border-dashed border-edge py-4"
+            aria-hidden="true"
+          >
+            <div className="flex items-center justify-center gap-2">
+              <div className="h-5 w-5 rounded bg-edge skeleton-animate" style={{ animationDelay: '0ms' }} />
+              <div className="h-4 w-24 rounded bg-edge skeleton-animate" style={{ animationDelay: '50ms' }} />
+            </div>
+          </div>
+          {[1, 2, 3, 4, 5].map((_, i) => (
+            <SkeletonPlaylistItem key={i} staggerDelay={150 + i * 150} />
+          ))}
+        </div>
+      ) : (
         <div className="space-y-3 px-5 pt-3">
           <button
             type="button"

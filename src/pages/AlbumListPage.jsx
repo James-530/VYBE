@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import Header from '../components/Header.jsx'
 import AlbumCard from '../components/AlbumCard.jsx'
 import TrackListPage from './TrackListPage.jsx'
+import { SkeletonBase, SkeletonSectionHeader } from '../components/Skeleton.jsx'
 import { getAlbums } from '../lib/library.js'
 
 function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrackDeleted }) {
@@ -22,8 +23,17 @@ function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrac
     return (
       <>
         {showHeader && <Header title="Albums" subtitle="Digital Frequency — Your albums" signalDot />}
-        <div className="flex flex-1 items-center justify-center p-5">
-          <div className="w-8 h-8 animate-spin rounded-full border-2 border-glow border-t-transparent" />
+        <div className="space-y-3 px-4">
+          <SkeletonSectionHeader staggerDelay={0} />
+          <div className="flex gap-4 overflow-x-hidden">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="w-36 shrink-0">
+                <SkeletonBase className="aspect-square w-full rounded-xl bg-edge" delay={100 + i * 100} />
+                <SkeletonBase className="mt-2 h-3 w-28 rounded bg-edge" delay={150 + i * 100} />
+                <SkeletonBase className="mt-1 h-3 w-20 rounded bg-edge" delay={200 + i * 100} />
+              </div>
+            ))}
+          </div>
         </div>
       </>
     )

@@ -1,4 +1,5 @@
 import Header from '../components/Header.jsx'
+import { SkeletonBase, SkeletonHeader } from '../components/Skeleton.jsx'
 import { useState, useEffect } from 'react'
 import { listTracks, listHistory, clearHistory, deleteTrack, removeDuplicateTracks } from '../lib/db.js'
 import { listPlaylists, deletePlaylist } from '../lib/playlists.js'
@@ -60,6 +61,13 @@ function StorageSettingsPage({ onBack }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [removedMessage, setRemovedMessage] = useState(null)
+  const [ready, setReady] = useState(false)
+
+  // Brief skeleton when opening the page (count load stays separate)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReady(true), 300)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   // Load counts - placed inside component to access setters via callback pattern
   const loadCounts = async (setCountFn, listFn) => {
@@ -219,6 +227,22 @@ function StorageSettingsPage({ onBack }) {
       console.error('Failed to export library:', e)
       setError('Failed to export library')
     }
+  }
+
+  if (!ready) {
+    return (
+      <>
+        <SkeletonHeader staggerDelay={0} />
+        <div className="space-y-3 px-5">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-xl bg-panel2 px-4 py-4">
+              <SkeletonBase className="h-4 w-1/3 rounded bg-edge" delay={100 + i * 100} />
+              <SkeletonBase className="mt-3 h-3 w-2/3 rounded bg-edge" delay={150 + i * 100} />
+            </div>
+          ))}
+        </div>
+      </>
+    )
   }
 
   return (

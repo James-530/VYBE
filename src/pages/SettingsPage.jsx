@@ -1,8 +1,37 @@
+import { useEffect, useState } from 'react'
 import Header from '../components/Header.jsx'
+import { SkeletonBase, SkeletonHeader } from '../components/Skeleton.jsx'
 
 const OPTIONS = ['Appearance', 'Storage', 'Playback', 'Privacy']
 
 function SettingsPage({ onNavigate }) {
+  const [ready, setReady] = useState(false)
+
+  // Brief skeleton when opening the page
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReady(true), 300)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  if (!ready) {
+    return (
+      <>
+        <SkeletonHeader staggerDelay={0} />
+        <div className="space-y-3 px-5">
+          {OPTIONS.map((name, i) => (
+            <div
+              key={name}
+              className="flex items-center justify-between rounded-xl bg-panel px-4 py-4"
+            >
+              <SkeletonBase className="h-5 w-1/3 rounded bg-edge" delay={100 + i * 100} />
+              <SkeletonBase className="h-4 w-3 rounded bg-edge" delay={150 + i * 100} />
+            </div>
+          ))}
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       <Header title="Settings" subtitle="Digital Frequency — App preferences" signalDot />

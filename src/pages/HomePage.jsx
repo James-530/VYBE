@@ -91,7 +91,14 @@ function HomePage({ onOpenNowPlaying }) {
   const [recent, setRecent] = useState([])
   const [topTracks, setTopTracks] = useState([])
   const [loading, setLoading] = useState(true)
+  const [ready, setReady] = useState(false)
   const { playTracks } = usePlayer()
+
+  // 300ms skeleton gate (matches other pages)
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 300)
+    return () => clearTimeout(timer)
+  }, [])
 
   const handleOpenPlayer = (track) => {
     const trackArray = recent.map(item => item.track).filter(Boolean)
@@ -116,7 +123,7 @@ function HomePage({ onOpenNowPlaying }) {
       })
   }, [])
 
-  if (loading) {
+  if (loading || !ready) {
     return (
       <>
         <SkeletonHeader staggerDelay={0} />
@@ -129,7 +136,7 @@ function HomePage({ onOpenNowPlaying }) {
           <section>
             <SkeletonSectionHeader text="Top tracks" staggerDelay={0} />
             <SkeletonButton text="play all" staggerDelay={0} />
-            <SkeletonTrackList count={3} staggerBase={200} />
+            <SkeletonTrackList count={3} staggerBase={100} />
           </section>
         </div>
       </>

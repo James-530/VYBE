@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { SkeletonBase, SkeletonButton, SkeletonTrackList } from '../components/Skeleton.jsx'
 import { formatDuration } from '../lib/metadata.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
 import { UNKNOWN_ARTIST } from '../lib/library.js'
@@ -36,6 +37,7 @@ const EllipsisIcon = () => (
 )
 
 function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
+  const [ready, setReady] = useState(false)
   const [openMenuTrackId, setOpenMenuTrackId] = useState(null)
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
   const buttonRefs = useRef(new Map())
@@ -121,6 +123,25 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
   // Play all tracks
   const handlePlayAll = () => {
     if (tracks.length > 0) playTracks(tracks, 0)
+  }
+
+  // Brief skeleton when opening the page (data arrives as props)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReady(true), 300)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  if (!ready) {
+    return (
+      <div className="px-3 pt-4">
+        <div className="mb-3">
+          <SkeletonBase className="h-6 w-2/3 rounded bg-edge" delay={0} />
+          <SkeletonBase className="mt-2 h-4 w-1/3 rounded bg-edge" delay={50} />
+        </div>
+        <SkeletonButton staggerDelay={100} />
+        <SkeletonTrackList count={5} staggerBase={150} />
+      </div>
+    )
   }
 
   return (

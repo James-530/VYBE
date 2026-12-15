@@ -61,26 +61,26 @@ export function SkeletonAlbumCard({ staggerDelay = 0 }) {
         delay={squareDelay}
       />
       {/* Title line */}
-      <p className="mt-2 truncate text-sm font-semibold">
+      <div className="mt-2 truncate text-sm font-semibold">
         <SkeletonBase
           className="h-4 w-4/5 rounded bg-edge"
           delay={titleDelay}
         />
-      </p>
+      </div>
       {/* Artist name line */}
-      <p className="text-xs truncate">
+      <div className="text-xs truncate">
         <SkeletonBase
           className="h-3 w-3/4 rounded bg-edge"
           delay={artistDelay}
         />
-      </p>
+      </div>
       {/* Track count line */}
-      <p className="text-xs truncate">
+      <div className="text-xs truncate">
         <SkeletonBase
           className="h-3 w-2/5 rounded bg-edge"
           delay={countDelay}
         />
-      </p>
+      </div>
     </button>
   )
 }
@@ -100,22 +100,22 @@ export function SkeletonAlbumCardHorizontal({ staggerDelay = 0 }) {
           delay={squareDelay}
         />
       </div>
-      <p
+      <div
         className="truncate text-sm font-semibold text-bright"
       >
         <SkeletonBase
           className="h-4 w-4 rounded bg-edge"
           delay={titleDelay}
         />
-      </p>
-      <p
+      </div>
+      <div
         className="text-xs font-tech truncate text-mute"
       >
         <SkeletonBase
           className="h-3 w-3 rounded bg-edge"
           delay={artistDelay}
         />
-      </p>
+      </div>
     </div>
   )
 }
@@ -152,18 +152,18 @@ export function SkeletonTrackRow({ staggerDelay = 0 }) {
 
         {/* Text area - flex column with title and artist */}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">
+          <div className="truncate text-sm font-semibold">
             <SkeletonBase
               className="h-4 w-3/5 rounded bg-edge"
               delay={titleDelay}
             />
-          </p>
-          <p className="truncate text-xs font-tech uppercase tracking-wider">
+          </div>
+          <div className="truncate text-xs font-tech uppercase tracking-wider">
             <SkeletonBase
               className="h-3 w-2/4 rounded bg-edge"
               delay={artistDelay}
             />
-          </p>
+          </div>
         </div>
 
         {/* Duration text at end */}
@@ -193,18 +193,18 @@ export function SkeletonPlaylistItem({ staggerDelay = 0 }) {
         />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-tech text-bright truncate text-base">
+        <div className="font-tech text-bright truncate text-base">
           <SkeletonBase
             className="h-5 w-3/5 rounded bg-edge"
             delay={nameDelay}
           />
-        </p>
-        <p className="text-xs font-tech truncate text-pulse/90 uppercase tracking-wider">
+        </div>
+        <div className="text-xs font-tech truncate text-pulse/90 uppercase tracking-wider">
           <SkeletonBase
             className="h-3 w-2/5 rounded bg-edge"
             delay={countDelay}
           />
-        </p>
+        </div>
       </div>
     </div>
   )

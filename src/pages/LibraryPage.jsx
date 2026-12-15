@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
-import { SkeletonTrackList, SkeletonBase, SkeletonSectionHeader } from '../components/Skeleton.jsx'
+import { SkeletonTrackList, SkeletonBase, SkeletonSectionHeader, SkeletonHeader } from '../components/Skeleton.jsx'
 import ArtistListPage from './ArtistListPage.jsx'
 import AlbumListPage from './AlbumListPage.jsx'
 import { listTracks, deleteTrack as dbDeleteTrack, addTrack as dbAddTrack, updateTracks, isDuplicate } from '../lib/db.js'
@@ -52,6 +52,7 @@ function LibraryPage() {
   const [activeTab, setActiveTab] = useState('songs')
   const [tracks, setTracks] = useState([])
   const [loaded, setLoaded] = useState(false)
+  const [tabLoading, setTabLoading] = useState(false)
   const [storageError, setStorageError] = useState(false)
   const [status, setStatus] = useState('')
   const [needsPermission, setNeedsPermission] = useState(false)
@@ -73,6 +74,14 @@ function LibraryPage() {
   const sortButtonRef = useRef(null)
   const sortMenuRef = useRef(null)
   const [sortMenuPosition, setSortMenuPosition] = useState({ left: 0, top: 0 })
+
+  // Show skeleton briefly when switching sub-tabs
+  const switchTab = (tab) => {
+    if (tab === activeTab) return
+    setActiveTab(tab)
+    setTabLoading(true)
+    window.setTimeout(() => setTabLoading(false), 300)
+  }
 
   // Close menu when clicking outside (but not on the menu itself)
   const handleClickOutside = useCallback((e) => {
@@ -285,6 +294,8 @@ function LibraryPage() {
   const renderTabSkeleton = () => {
     return (
       <div className="px-4">
+        {/* Library header skeleton - real tab content always sits under the Header */}
+        <SkeletonHeader staggerDelay={0} />
         {/* Sub-tab navigation skeleton */}
         <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
           {[1, 2, 3, 4].map((_, i) => (
@@ -303,28 +314,42 @@ function LibraryPage() {
           </>
         )}
         {activeTab === 'artists' && (
-          <ul className="space-y-3 pt-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <SkeletonSectionHeader
-                key={i}
-                staggerDelay={100 + i * 100}
-              />
-            ))}
-          </ul>
-        )}
-        {activeTab === 'albums' && (
-          <div className="space-y-3 pt-3">
-            <SkeletonSectionHeader staggerDelay={100} />
-            <div className="flex gap-4 overflow-x-auto px-1">
-              {[1, 2, 3, 4, 5].map((_, i) => (
-                <SkeletonBase
+          <>
+            {/* mimics ArtistListPage's inline "Artists" title shown under the library header */}
+            <header className="mt-4 px-5 pt-3 pb-4">
+              <SkeletonBase className="h-8 w-24 rounded bg-edge" delay={0} />
+              <SkeletonBase className="mt-2 h-3 w-20 rounded bg-edge" delay={50} />
+            </header>
+            <ul className="space-y-3">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <SkeletonSectionHeader
                   key={i}
-                  className="h-20 w-20 rounded-lg bg-edge"
-                  delay={200 + i * 100}
+                  staggerDelay={100 + i * 100}
                 />
               ))}
+            </ul>
+          </>
+        )}
+        {activeTab === 'albums' && (
+          <>
+            {/* mimics AlbumListPage's inline "Albums" title shown under the library header */}
+            <header className="mt-4 px-5 pt-3 pb-4">
+              <SkeletonBase className="h-8 w-24 rounded bg-edge" delay={0} />
+              <SkeletonBase className="mt-2 h-3 w-20 rounded bg-edge" delay={50} />
+            </header>
+            <div className="space-y-3">
+              <SkeletonSectionHeader staggerDelay={100} />
+              <div className="flex gap-4 overflow-x-auto px-1">
+                {[1, 2, 3, 4, 5].map((_, i) => (
+                  <SkeletonBase
+                    key={i}
+                    className="h-20 w-20 rounded-lg bg-edge"
+                    delay={200 + i * 100}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     )
@@ -341,7 +366,7 @@ function LibraryPage() {
             <button
               key={tab}
               type="button"
-              onClick={() => setActiveTab(tab)}
+              onClick={() => switchTab(tab)}
               className={`flex-1 py-2 text-sm font-tech uppercase tracking-wider rounded-lg transition-colors ${
                 activeTab === tab
                   ? 'bg-glow text-night glow-neon'
@@ -836,7 +861,7 @@ function LibraryPage() {
 
   return (
     <>
-      {loaded ? renderTabContent() : renderTabSkeleton()}
+      {loaded ? (tabLoading ? renderTabSkeleton() : renderTabContent()) : renderTabSkeleton()}
     </>
   )
 }
