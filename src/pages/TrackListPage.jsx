@@ -6,11 +6,26 @@ import { UNKNOWN_ARTIST } from '../lib/library.js'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 import { useFavoritesContext } from '../lib/useFavorites.jsx'
 import { deleteTrack } from '../lib/db.js'
+import { useSelection } from '../lib/useSelection.jsx'
 
 // Trash/bin icon
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
     <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </svg>
+)
+
+// Checkbox icon for selection mode
+const CheckboxIcon = ({ checked, className }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill={checked ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth={checked ? undefined : '2'}
+    className={`h-5 w-5 ${className || ''}`}
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+    <rect x="2" y="2" width="20" height="20" rx="4" stroke="currentColor" strokeWidth="2" fill="none" />
   </svg>
 )
 
@@ -42,19 +57,37 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
   const buttonRefs = useRef(new Map())
   const menuRef = useRef(null)
+  const pressTimerRef = useRef(null)
   const { playTracks, queue, currentIndex } = usePlayer()
-  const [showPlaylistPicker, setShowPlaylistPicker] = useState(false)
-  const [trackToAdd, setTrackToAdd] = useState(null)
-  const [showDeleteMenuConfirm, setShowDeleteMenuConfirm] = useState(false)
-  const [trackToDeleteMenu, setTrackToDeleteMenu] = useState(null)
-  const [showAddConfirm, setShowAddConfirm] = useState(false)
   const { playlists, addTrack } = usePlaylistsContext()
   const { isFavorite, toggleFavorite } = useFavoritesContext()
+  const {
+    isSelectionMode,
+    selectedIds,
+    toggleSelect,
+    clearSelection,
+    enterSelectionMode,
+    exitSelectionMode,
+    bulkAddToPlaylist,
+    bulkToggleFavorite,
+    bulkDelete,
+  } = useSelection()
+
+  const [showPlaylistPicker, setShowPlaylistPicker] = useState(false)
+  const [tracksToAdd, setTracksToAdd] = useState([])
+  // For single-track context menu
+  const [singleTrackToAdd, setSingleTrackToAdd] = useState(null)
+  const [showDeleteMenuConfirm, setShowDeleteMenuConfirm] = useState(false)
+  const [trackToDeleteMenu, setTrackToDeleteMenu] = useState(null)
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false)
+  const [showAddConfirm, setShowAddConfirm] = useState(false)
 
   const handleAddToPlaylist = async (playlist) => {
-    if (!trackToAdd || !playlist) return
-    await addTrack(playlist.id, trackToAdd.id)
-    setTrackToAdd(null)
+    if (!tracksToAdd.length || !playlist) return
+    for (const track of tracksToAdd) {
+      await addTrack(playlist.id, track.id)
+    }
+    setTracksToAdd([])
     setShowPlaylistPicker(false)
     setShowAddConfirm(true)
     setTimeout(() => setShowAddConfirm(false), 2000)
@@ -73,6 +106,18 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
     setOpenMenuTrackId(null)
   }
 
+  const confirmBulkDelete = async () => {
+    setShowBulkDeleteConfirm(false)
+    try {
+      const deletedIds = await bulkDelete()
+      if (onTrackDeleted) {
+        deletedIds.forEach((id) => onTrackDeleted(id))
+      }
+    } catch (e) {
+      console.error('VYBE: failed to delete tracks', e)
+    }
+  }
+
   const handleClickOutside = useCallback((e) => {
     if (openMenuTrackId === null) return
     if (menuRef.current && menuRef.current.contains(e.target)) return
@@ -88,6 +133,21 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
     }
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [openMenuTrackId, handleClickOutside])
+
+  const handlePressStart = () => {
+    if (isSelectionMode) return
+    pressTimerRef.current = window.setTimeout(() => {
+      toggleSelect(tracks[0]?.id) // Will be handled per-track in the map
+      // We'll set selection mode on the first long-press
+    }, 500)
+  }
+
+  const handlePressEnd = () => {
+    if (pressTimerRef.current) {
+      window.clearTimeout(pressTimerRef.current)
+      pressTimerRef.current = null
+    }
+  }
 
   // Adjust track menu position after it renders with actual width and height
   useEffect(() => {
@@ -196,15 +256,47 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
           {tracks.map((track, index) => {
             const playingThis = queue[currentIndex]?.id === track.id
             const isMenuOpen = openMenuTrackId === track.id
+            const isSelected = selectedIds.has(track.id)
+
+            const handleClick = () => {
+              if (isSelectionMode) {
+                toggleSelect(track.id)
+              } else {
+                playTracks(tracks, index)
+              }
+            }
+
+            const handlePressStart = () => {
+              if (isSelectionMode) return
+              pressTimerRef.current = window.setTimeout(() => {
+                toggleSelect(track.id)
+              }, 500)
+            }
+
+            const handlePressEnd = () => {
+              if (pressTimerRef.current) {
+                window.clearTimeout(pressTimerRef.current)
+                pressTimerRef.current = null
+              }
+            }
 
             return (
               <div
                 key={track.id}
-                className="flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden hover:bg-panel3/50 transition-colors duration-150"
+                className={`flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden transition-colors duration-150 ${isSelected ? 'border-glow/50 bg-glow/5' : ''}`}
               >
+                {isSelectionMode && (
+                  <CheckboxIcon checked={isSelected} className="flex-none text-glow" />
+                )}
                 <button
                   type="button"
-                  onClick={() => playTracks(tracks, index)}
+                  onClick={handleClick}
+                  onMouseDown={handlePressStart}
+                  onMouseUp={handlePressEnd}
+                  onMouseLeave={handlePressEnd}
+                  onTouchStart={handlePressStart}
+                  onTouchEnd={handlePressEnd}
+                  onTouchCancel={handlePressEnd}
                   className="flex-1 flex items-center gap-3 text-left min-w-0"
                 >
                   <div className="relative flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge overflow-hidden">
@@ -225,23 +317,99 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  ref={(el) => buttonRefs.current.set(track.id, el)}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    const rect = e.currentTarget.getBoundingClientRect()
-                    setMenuPosition({ left: 0, top: rect.bottom + 8 })
-                    setOpenMenuTrackId(isMenuOpen ? null : track.id)
-                  }}
-                  className="flex-none rounded-full p-2 text-pulse/70 hover:bg-edge hover:text-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
-                  aria-label="More options"
-                >
-                  <EllipsisIcon />
-                </button>
+                {!isSelectionMode && (
+                  <button
+                    type="button"
+                    ref={(el) => buttonRefs.current.set(track.id, el)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      setMenuPosition({ left: 0, top: rect.bottom + 8 })
+                      setOpenMenuTrackId(isMenuOpen ? null : track.id)
+                    }}
+                    className="flex-none rounded-full p-2 text-pulse/70 hover:bg-edge hover:text-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+                    aria-label="More options"
+                  >
+                    <EllipsisIcon />
+                  </button>
+                )}
               </div>
             )
           })}
+        </div>
+      )}
+
+      {/* Selection Toolbar */}
+      {isSelectionMode && selectedIds.size > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 px-3 pb-3 pt-2 bg-gradient-to-t from-panel2/95 to-transparent backdrop-blur-sm border-t border-edge">
+          <div className="flex flex-wrap items-center justify-between gap-2 max-w-screen-md mx-auto min-w-0">
+            <span className="text-sm font-tech text-pulse/90 uppercase tracking-wider px-2 truncate">
+              {selectedIds.size} selected
+            </span>
+            <div className="flex flex-wrap gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  tracks.forEach(t => toggleSelect(t.id))
+                }}
+                className="rounded-lg bg-glow px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-night"
+              >
+                select all
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const selectedTracks = tracks.filter(t => selectedIds.has(t.id))
+                  if (selectedTracks.length > 0) {
+                    playTracks(selectedTracks, 0)
+                    clearSelection()
+                  }
+                }}
+                className="rounded-lg bg-panel px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-bright hover:bg-edge"
+              >
+                play
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const selectedTracks = tracks.filter(t => selectedIds.has(t.id))
+                  if (selectedTracks.length > 0) {
+                    setTracksToAdd(selectedTracks)
+                    setShowPlaylistPicker(true)
+                  }
+                }}
+                className="rounded-lg bg-panel px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-bright hover:bg-edge"
+              >
+                Add to Playlist
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const selectedTracks = tracks.filter(t => selectedIds.has(t.id))
+                  if (selectedTracks.length > 0) {
+                    bulkToggleFavorite(selectedTracks)
+                  }
+                }}
+                className="rounded-lg bg-panel px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-bright hover:bg-edge"
+              >
+                toggle fav
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowBulkDeleteConfirm(true)}
+                className="rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-red-400 hover:bg-red-500/30"
+              >
+                delete
+              </button>
+              <button
+                type="button"
+                onClick={clearSelection}
+                className="rounded-lg bg-edge/30 px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-pulse/70"
+              >
+                cancel
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -261,7 +429,7 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
                 onClick={() => {
                   const track = tracks.find((t) => t.id === openMenuTrackId)
                   if (track) {
-                    setTrackToAdd(track)
+                    setSingleTrackToAdd(track)
                     setShowPlaylistPicker(true)
                   }
                   setOpenMenuTrackId(null)
@@ -311,11 +479,11 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
       )}
 
       {/* Playlist picker modal */}
-      {showPlaylistPicker && trackToAdd && (
+      {showPlaylistPicker && (tracksToAdd.length > 0 || singleTrackToAdd) && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
           <div className="max-h-[85dvh] overflow-y-auto bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
             <p className="mb-3 text-base font-tech text-bright break-words uppercase tracking-wider">
-              add "{trackToAdd.title}" to:
+              add {singleTrackToAdd ? 1 : tracksToAdd.length} track{singleTrackToAdd || tracksToAdd.length > 1 ? 's' : ''} to:
             </p>
 
             {playlists.length === 0 ? (
@@ -328,7 +496,18 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
                   <li key={pl.id} className="min-w-0">
                     <button
                       type="button"
-                      onClick={() => handleAddToPlaylist(pl)}
+                      onClick={() => {
+                        const tracks = singleTrackToAdd ? [singleTrackToAdd] : tracksToAdd
+                        for (const track of tracks) {
+                          addTrack(pl.id, track.id)
+                        }
+                        setTracksToAdd([])
+                        setSingleTrackToAdd(null)
+                        setShowPlaylistPicker(false)
+                        setShowAddConfirm(true)
+                        setTimeout(() => setShowAddConfirm(false), 2000)
+                        exitSelectionMode()
+                      }}
                       className="w-full rounded-lg bg-panel px-3 py-2 text-left text-sm text-bright hover:bg-edge flex items-center gap-2"
                     >
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none">
@@ -344,7 +523,12 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setShowPlaylistPicker(false)}
+                onClick={() => {
+                  setTracksToAdd([])
+                  setSingleTrackToAdd(null)
+                  setShowPlaylistPicker(false)
+                  exitSelectionMode()
+                }}
                 className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
               >
                 cancel
@@ -385,10 +569,40 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted }) {
         </div>
       )}
 
+      {/* Bulk delete confirmation popup */}
+      {showBulkDeleteConfirm && selectedIds.size > 0 && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
+          <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+            <p className="mb-4 text-sm font-tech text-bright uppercase tracking-wider">
+              delete {selectedIds.size} track{selectedIds.size > 1 ? 's' : ''}? this cannot be undone
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBulkDeleteConfirm(false)
+                  exitSelectionMode()
+                }}
+                className="flex-1 rounded-lg bg-edge/30 px-3 py-2 text-sm text-pulse/70 font-tech uppercase tracking-wider"
+              >
+                cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmBulkDelete}
+                className="flex-1 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-400 font-tech uppercase tracking-wider"
+              >
+                delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Confirmation snackbar */}
       {showAddConfirm && (
         <div className="mx-4 mb-4 w-auto max-w-[90vw] min-w-0 rounded-xl bg-glow p-3 text-center text-night text-sm font-tech uppercase tracking-wider">
-          track added
+          {tracksToAdd.length} track{tracksToAdd.length > 1 ? 's' : ''} added
         </div>
       )}
     </>

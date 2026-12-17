@@ -14,6 +14,7 @@ import NowPlayingPage from "./pages/NowPlayingPage.jsx";
 import { PlayerProvider } from "./lib/PlayerContext.jsx";
 import { PlaylistsProvider } from "./lib/usePlaylists.jsx";
 import { FavoritesProvider } from "./lib/useFavorites.jsx";
+import { SelectionProvider, useSelection } from "./lib/useSelection.jsx";
 
 const PAGES = {
   home: HomePage,
@@ -27,17 +28,44 @@ const PAGES = {
 };
 
 function App() {
+  return (
+    <div className="flex h-dvh flex-col bg-night">
+      {/* PlayerProvider sits above the tab switch: playback survives navigation */}
+      <PlayerProvider>
+        {/* PlaylistsProvider shares loaded state across pages */}
+        <PlaylistsProvider>
+          {/* FavoritesProvider shares favorite ids across pages */}
+          <FavoritesProvider>
+            {/* SelectionProvider manages multi-select state across pages */}
+            <SelectionProvider>
+              <AppShell />
+            </SelectionProvider>
+          </FavoritesProvider>
+        </PlaylistsProvider>
+      </PlayerProvider>
+    </div>
+  );
+}
+
+// AppShell sits inside the providers so it can call useSelection.
+// App itself must not, because the providers render below it.
+function AppShell() {
   const [activeTab, setActiveTab] = useState("home");
   const [showNowPlaying, setShowNowPlaying] = useState(false);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState(null);
   const [nowPlayingSource, setNowPlayingSource] = useState(null);
   const [settingsSection, setSettingsSection] = useState(null);
+  const { exitSelectionMode } = useSelection();
 
   const Page = PAGES[activeTab === "settings" && settingsSection ? settingsSection : activeTab];
   const isDetailView = selectedPlaylistId !== null;
   const isSettingsDetail = activeTab === "settings" && settingsSection;
 
-  const goBackToPlaylists = () => setSelectedPlaylistId(null);
+  // Leaving playlist detail also leaves selection mode
+  const goBackToPlaylists = () => {
+    setSelectedPlaylistId(null);
+    exitSelectionMode();
+  };
 
   const openNowPlaying = (source) => {
     setNowPlayingSource(source);
@@ -64,85 +92,77 @@ function App() {
     setSelectedPlaylistId(null);
     setSettingsSection(null);
     setShowNowPlaying(false);
+    exitSelectionMode();
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-night">
-      {/* PlayerProvider sits above the tab switch: playback survives navigation */}
-      <PlayerProvider>
-        {/* PlaylistsProvider shares loaded state across pages */}
-        <PlaylistsProvider>
-          {/* FavoritesProvider shares favorite ids across pages */}
-          <FavoritesProvider>
-            {showNowPlaying ? (
-              <div key={`nowplaying-${showNowPlaying}`} className="page-enter flex min-h-0 flex-1 flex-col">
-                <NowPlayingPage onBack={closeNowPlaying} source={nowPlayingSource} />
-              </div>
-            ) : isDetailView ? (
-              <>
-                <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-                  <div key={lastTab} className="page-enter">
-                    <PlaylistDetailPage
-                      playlistId={selectedPlaylistId}
-                      onBack={goBackToPlaylists}
-                    />
-                  </div>
-                </main>
-                <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
-                <BottomNav
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                />
-              </>
-            ) : isSettingsDetail ? (
-              <>
-                <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-                  <div key={lastTab} className="page-enter">
-                    {Page === AppearanceSettingsPage && (
-                      <AppearanceSettingsPage onBack={goBackFromSettings} />
-                    )}
-                    {Page === StorageSettingsPage && (
-                      <StorageSettingsPage onBack={goBackFromSettings} />
-                    )}
-                    {Page === PlaybackSettingsPage && (
-                      <PlaybackSettingsPage onBack={goBackFromSettings} />
-                    )}
-                    {Page === PrivacySettingsPage && (
-                      <PrivacySettingsPage onBack={goBackFromSettings} />
-                    )}
-                  </div>
-                </main>
-                <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
-                <BottomNav
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                />
-              </>
-            ) : (
-              <>
-                {/* flex-1 min-h-0: page scrolls independently, header/nav stay put */}
-                <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-                  <div key={lastTab} className="page-enter">
-                    <Page
-                      onPlaylistTap={(id) => setSelectedPlaylistId(id)}
-                      onOpenNowPlaying={openNowPlaying}
-                      onNavigate={navigateToSettingsSection}
-                    />
-                  </div>
-                </main>
+    <>
+      {showNowPlaying ? (
+        <div key={`nowplaying-${showNowPlaying}`} className="page-enter flex min-h-0 flex-1 flex-col">
+          <NowPlayingPage onBack={closeNowPlaying} source={nowPlayingSource} />
+        </div>
+      ) : isDetailView ? (
+        <>
+          <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+            <div key={lastTab} className="page-enter">
+              <PlaylistDetailPage
+                playlistId={selectedPlaylistId}
+                onBack={goBackToPlaylists}
+              />
+            </div>
+          </main>
+          <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
+          <BottomNav
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+          />
+        </>
+      ) : isSettingsDetail ? (
+        <>
+          <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+            <div key={lastTab} className="page-enter">
+              {Page === AppearanceSettingsPage && (
+                <AppearanceSettingsPage onBack={goBackFromSettings} />
+              )}
+              {Page === StorageSettingsPage && (
+                <StorageSettingsPage onBack={goBackFromSettings} />
+              )}
+              {Page === PlaybackSettingsPage && (
+                <PlaybackSettingsPage onBack={goBackFromSettings} />
+              )}
+              {Page === PrivacySettingsPage && (
+                <PrivacySettingsPage onBack={goBackFromSettings} />
+              )}
+            </div>
+          </main>
+          <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
+          <BottomNav
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+          />
+        </>
+      ) : (
+        <>
+          {/* flex-1 min-h-0: page scrolls independently, header/nav stay put */}
+          <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+            <div key={lastTab} className="page-enter">
+              <Page
+                onPlaylistTap={(id) => setSelectedPlaylistId(id)}
+                onOpenNowPlaying={openNowPlaying}
+                onNavigate={navigateToSettingsSection}
+              />
+            </div>
+          </main>
 
-                {/* Space for the mini-player sits inside pb-shell padding */}
-                <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
-                <BottomNav
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                />
-              </>
-            )}
-          </FavoritesProvider>
-        </PlaylistsProvider>
-      </PlayerProvider>
-    </div>
+          {/* Space for the mini-player sits inside pb-shell padding */}
+          <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
+          <BottomNav
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+          />
+        </>
+      )}
+    </>
   );
 }
 
