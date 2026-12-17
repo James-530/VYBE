@@ -54,6 +54,10 @@ function App() {
     setSettingsSection(null);
   };
 
+  // Page transition: keying each page on its identity remounts it on change,
+  // which restarts the CSS page-in animation. No extra state needed.
+  const lastTab = activeTab + (isSettingsDetail ? `-${settingsSection}` : '') + (isDetailView ? `-${selectedPlaylistId}` : '');
+
   // Switching tabs also closes the playlist detail view and now playing
   const handleTabChange = (tab) => {
     setActiveTab(tab);
@@ -71,17 +75,18 @@ function App() {
           {/* FavoritesProvider shares favorite ids across pages */}
           <FavoritesProvider>
             {showNowPlaying ? (
-              <NowPlayingPage
-                onBack={closeNowPlaying}
-                source={nowPlayingSource}
-              />
+              <div key={`nowplaying-${showNowPlaying}`} className="page-enter flex min-h-0 flex-1 flex-col">
+                <NowPlayingPage onBack={closeNowPlaying} source={nowPlayingSource} />
+              </div>
             ) : isDetailView ? (
               <>
                 <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-                  <PlaylistDetailPage
-                    playlistId={selectedPlaylistId}
-                    onBack={goBackToPlaylists}
-                  />
+                  <div key={lastTab} className="page-enter">
+                    <PlaylistDetailPage
+                      playlistId={selectedPlaylistId}
+                      onBack={goBackToPlaylists}
+                    />
+                  </div>
                 </main>
                 <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
                 <BottomNav
@@ -92,18 +97,20 @@ function App() {
             ) : isSettingsDetail ? (
               <>
                 <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-                  {Page === AppearanceSettingsPage && (
-                    <AppearanceSettingsPage onBack={goBackFromSettings} />
-                  )}
-                  {Page === StorageSettingsPage && (
-                    <StorageSettingsPage onBack={goBackFromSettings} />
-                  )}
-                  {Page === PlaybackSettingsPage && (
-                    <PlaybackSettingsPage onBack={goBackFromSettings} />
-                  )}
-                  {Page === PrivacySettingsPage && (
-                    <PrivacySettingsPage onBack={goBackFromSettings} />
-                  )}
+                  <div key={lastTab} className="page-enter">
+                    {Page === AppearanceSettingsPage && (
+                      <AppearanceSettingsPage onBack={goBackFromSettings} />
+                    )}
+                    {Page === StorageSettingsPage && (
+                      <StorageSettingsPage onBack={goBackFromSettings} />
+                    )}
+                    {Page === PlaybackSettingsPage && (
+                      <PlaybackSettingsPage onBack={goBackFromSettings} />
+                    )}
+                    {Page === PrivacySettingsPage && (
+                      <PrivacySettingsPage onBack={goBackFromSettings} />
+                    )}
+                  </div>
                 </main>
                 <MiniPlayer onMiniPlayerTap={() => setShowNowPlaying(true)} />
                 <BottomNav
@@ -115,11 +122,13 @@ function App() {
               <>
                 {/* flex-1 min-h-0: page scrolls independently, header/nav stay put */}
                 <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-                  <Page
-                    onPlaylistTap={(id) => setSelectedPlaylistId(id)}
-                    onOpenNowPlaying={openNowPlaying}
-                    onNavigate={navigateToSettingsSection}
-                  />
+                  <div key={lastTab} className="page-enter">
+                    <Page
+                      onPlaylistTap={(id) => setSelectedPlaylistId(id)}
+                      onOpenNowPlaying={openNowPlaying}
+                      onNavigate={navigateToSettingsSection}
+                    />
+                  </div>
                 </main>
 
                 {/* Space for the mini-player sits inside pb-shell padding */}

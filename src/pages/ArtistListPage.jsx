@@ -77,7 +77,7 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTra
             </p>
           </div>
         ) : (
-          <ul className="space-y-2 min-w-0">
+          <ul className="stagger space-y-2 min-w-0">
             {artists.map((artist) => (
               <li key={artist.name} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-4 py-3 min-w-0 overflow-x-hidden">
                 <button

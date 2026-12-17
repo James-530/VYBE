@@ -77,7 +77,7 @@ function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrac
             </p>
           </div>
         ) : (
-          <div className="scrollbar-cyan -mx-4 flex gap-4 overflow-x-auto px-4">
+          <div className="stagger scrollbar-cyan -mx-4 flex gap-4 overflow-x-auto px-4">
             {albums.map((album) => (
               <AlbumCard
                 key={`${album.artist}|${album.name}`}

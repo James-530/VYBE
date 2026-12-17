@@ -120,7 +120,7 @@ function PrivacySettingsPage({ onBack }) {
         </button>
       )}
 
-      <div className="space-y-3 px-5">
+      <div className="stagger space-y-3 px-5">
         {/* Data Summary */}
         <div className="rounded-xl bg-panel2 px-4 py-4">
           <div className="flex items-center gap-3 mb-3">

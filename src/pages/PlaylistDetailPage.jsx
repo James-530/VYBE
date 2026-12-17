@@ -235,7 +235,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
           </button>
         </div>
       ) : (
-        <div className="space-y-3 px-3">
+        <div className="stagger space-y-3 px-3">
           {tracks.map((track, index) => {
             const playingThis = queue[currentIndex]?.id === track.id
             return (

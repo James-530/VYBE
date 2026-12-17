@@ -174,15 +174,15 @@ function PlaylistsPage({ onPlaylistTap }) {
           >
             <div className="flex items-center justify-center gap-2">
               <div className="h-5 w-5 rounded bg-edge skeleton-animate" style={{ animationDelay: '0ms' }} />
-              <div className="h-4 w-24 rounded bg-edge skeleton-animate" style={{ animationDelay: '50ms' }} />
+              <div className="h-4 w-24 rounded bg-edge skeleton-animate" style={{ animationDelay: '100ms' }} />
             </div>
           </div>
           {[1, 2, 3, 4, 5].map((_, i) => (
-            <SkeletonPlaylistItem key={i} staggerDelay={150 + i * 150} />
+            <SkeletonPlaylistItem key={i} staggerDelay={200 + i * 200} />
           ))}
         </div>
       ) : (
-        <div className="space-y-3 px-5 pt-3">
+        <div className="stagger space-y-3 px-5 pt-3">
           <button
             type="button"
             onClick={() => setShowNewPlaylist(true)}
@@ -251,7 +251,7 @@ function PlaylistsPage({ onPlaylistTap }) {
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
           <div
             ref={modalRef}
-            className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full"
+            className="menu-enter bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full"
             role="dialog"
             aria-modal="true"
             aria-labelledby="new-playlist-title"
@@ -326,7 +326,7 @@ function PlaylistsPage({ onPlaylistTap }) {
           return (
             <div
               ref={menuRef}
-              className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+              className="menu-enter fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
               style={{ left: '0px', top: menuPosition.top }}
             >
               <button
@@ -352,7 +352,7 @@ function PlaylistsPage({ onPlaylistTap }) {
       {/* Delete Confirm Modal */}
       {showDeleteConfirm && playlistToDelete && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
-          <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+          <div className="menu-enter bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
             <p className="mb-4 text-sm font-tech text-bright uppercase tracking-wider">
               delete "{playlistToDelete.name}"?
             </p>

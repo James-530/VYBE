@@ -36,7 +36,7 @@ function SettingsPage({ onNavigate }) {
     <>
       <Header title="Settings" subtitle="Digital Frequency — App preferences" signalDot />
 
-      <div className="space-y-3 px-5">
+      <div className="stagger space-y-3 px-5">
         {OPTIONS.map((name) => (
           <button
             key={name}

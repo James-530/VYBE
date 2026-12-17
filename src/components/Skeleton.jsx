@@ -1,7 +1,7 @@
 // Base skeleton wrapper with CSS variables
 export function SkeletonBase({ children, className = '', delay = 0, pulse = false }) {
   const style = {
-    ...(pulse ? { animationDelay: `${delay}ms` } : { animationDelay: `${delay}ms` }),
+    animationDelay: `${delay}ms`,
   }
 
   const animationClass = pulse ? 'skeleton-pulse' : 'skeleton-animate'
@@ -92,11 +92,11 @@ export function SkeletonAlbumCardHorizontal({ staggerDelay = 0 }) {
   const artistDelay = 150 + staggerDelay
 
   return (
-    <div className="flex-shrink-0 mr-4">
+    <div className="w-36 shrink-0">
       {/* Square artwork placeholder with gradient effect */}
       <div className="mb-2">
         <SkeletonBase
-          className="aspect-square w-20 rounded-lg bg-edge"
+          className="aspect-square w-full rounded-lg bg-edge"
           delay={squareDelay}
         />
       </div>

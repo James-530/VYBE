@@ -302,15 +302,15 @@ function LibraryPage() {
             <SkeletonBase
               key={i}
               className="h-8 flex-1 rounded-lg bg-edge"
-              delay={i * 50}
+              delay={i * 100}
             />
           ))}
         </div>
-        {activeTab === 'songs' && <SkeletonTrackList count={5} staggerBase={100} />}
+        {activeTab === 'songs' && <SkeletonTrackList count={5} staggerBase={200} />}
         {activeTab === 'favorites' && (
           <>
-            <SkeletonSectionHeader staggerDelay={150} />
-            <SkeletonTrackList count={5} staggerBase={250} />
+            <SkeletonSectionHeader staggerDelay={250} />
+            <SkeletonTrackList count={5} staggerBase={350} />
           </>
         )}
         {activeTab === 'artists' && (
@@ -318,14 +318,20 @@ function LibraryPage() {
             {/* mimics ArtistListPage's inline "Artists" title shown under the library header */}
             <header className="mt-4 px-5 pt-3 pb-4">
               <SkeletonBase className="h-8 w-24 rounded bg-edge" delay={0} />
-              <SkeletonBase className="mt-2 h-3 w-20 rounded bg-edge" delay={50} />
+              <SkeletonBase className="mt-2 h-3 w-20 rounded bg-edge" delay={100} />
             </header>
-            <ul className="space-y-3">
+            <ul className="space-y-2">
               {Array.from({ length: 5 }).map((_, i) => (
-                <SkeletonSectionHeader
+                <li
                   key={i}
-                  staggerDelay={100 + i * 100}
-                />
+                  className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-4 py-3"
+                >
+                  <SkeletonBase className="h-12 w-12 shrink-0 rounded-lg bg-edge" delay={i * 150} />
+                  <div className="min-w-0 flex-1">
+                    <SkeletonBase className="h-4 w-1/2 rounded bg-edge" delay={100 + i * 150} />
+                    <SkeletonBase className="mt-2 h-3 w-1/4 rounded bg-edge" delay={200 + i * 150} />
+                  </div>
+                </li>
               ))}
             </ul>
           </>
@@ -335,16 +341,16 @@ function LibraryPage() {
             {/* mimics AlbumListPage's inline "Albums" title shown under the library header */}
             <header className="mt-4 px-5 pt-3 pb-4">
               <SkeletonBase className="h-8 w-24 rounded bg-edge" delay={0} />
-              <SkeletonBase className="mt-2 h-3 w-20 rounded bg-edge" delay={50} />
+              <SkeletonBase className="mt-2 h-3 w-20 rounded bg-edge" delay={100} />
             </header>
             <div className="space-y-3">
-              <SkeletonSectionHeader staggerDelay={100} />
+              <SkeletonSectionHeader staggerDelay={150} />
               <div className="flex gap-4 overflow-x-auto px-1">
                 {[1, 2, 3, 4, 5].map((_, i) => (
                   <SkeletonBase
                     key={i}
-                    className="h-20 w-20 rounded-lg bg-edge"
-                    delay={200 + i * 100}
+                    className="aspect-square w-36 shrink-0 rounded-lg bg-edge"
+                    delay={300 + i * 100}
                   />
                 ))}
               </div>
@@ -394,7 +400,7 @@ function LibraryPage() {
         {/* Permission required dialog */}
         {needsPermission && (
           <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
-            <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+            <div className="menu-enter bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
               <p className="mb-4 text-sm font-tech text-bright text-center uppercase tracking-wider">
                 enable "music and audio" permission to scan device tracks
               </p>
@@ -424,7 +430,7 @@ function LibraryPage() {
         {/* Delete confirmation popup */}
         {showDeleteMenuConfirm && trackToDeleteMenu && (
           <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
-            <div className="bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+            <div className="menu-enter bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
               <p className="mb-4 text-sm font-tech text-bright uppercase tracking-wider">
                 delete "{trackToDeleteMenu.title}"?
               </p>
@@ -464,7 +470,7 @@ function LibraryPage() {
         </div>
 
       {activeTab === 'songs' && hasTracks && (
-        <div className="mt-4 px-4 min-w-0 overflow-x-hidden">
+        <div className="stagger mt-4 px-4 min-w-0 overflow-x-hidden">
           {status && <p className="mb-4 text-sm text-mute min-w-0">{status}</p>}
 
           {/* Search and sort controls */}
@@ -570,7 +576,7 @@ function LibraryPage() {
               return (
                 <div
                   ref={menuRef}
-                  className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                  className="menu-enter fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
                   style={{ left: '0px', top: menuPosition.top }}
                 >
                   <button
@@ -635,7 +641,7 @@ function LibraryPage() {
               return (
                 <div
                   ref={sortMenuRef}
-                  className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                  className="menu-enter fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
                   style={{ left: '0px', top: sortMenuPosition.top }}
                 >
                   {SORT_OPTIONS.map((opt) => (
@@ -660,7 +666,7 @@ function LibraryPage() {
           {/* Playlist picker modal */}
           {showPlaylistPicker && trackToAdd && (
             <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4">
-              <div className="max-h-[85dvh] overflow-y-auto bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
+              <div className="menu-enter max-h-[85dvh] overflow-y-auto bg-panel2 rounded-xl p-4 m-4 max-w-[90vw] w-full">
                 <p className="mb-3 text-base font-tech text-bright break-words uppercase tracking-wider">
                   add "{trackToAdd.title}" to:
                 </p>
@@ -704,7 +710,7 @@ function LibraryPage() {
       )}
 
       {activeTab === 'favorites' && loaded && !storageError && (
-        <div className="mt-4 px-4 min-w-0 overflow-x-hidden">
+        <div className="stagger mt-4 px-4 min-w-0 overflow-x-hidden">
           {favoriteTracks.length === 0 ? (
             <div className="flex flex-col items-center gap-4 px-4 pt-4">
               <p className="text-lg font-tech text-bright uppercase tracking-wider">no favorites yet</p>
@@ -784,7 +790,7 @@ function LibraryPage() {
                   return (
                     <div
                       ref={menuRef}
-                      className="fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
+                      className="menu-enter fixed z-50 min-w-48 max-w-[80vw] rounded-xl bg-panel2 p-2 shadow-xl border border-edge"
                       style={{ left: '0px', top: menuPosition.top }}
                     >
                       <button

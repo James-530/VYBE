@@ -126,17 +126,17 @@ function HomePage({ onOpenNowPlaying }) {
   if (loading || !ready) {
     return (
       <>
-        <SkeletonHeader staggerDelay={0} />
         <div className="grid-texture space-y-8 px-5">
+          <SkeletonHeader staggerDelay={0} />
           <section>
-            <SkeletonSectionHeader text="Recently played" staggerDelay={0} />
-            <SkeletonAlbumRow count={5} staggerBase={100} />
+            <SkeletonSectionHeader staggerDelay={0} />
+            <SkeletonAlbumRow count={5} staggerBase={150} />
           </section>
 
           <section>
-            <SkeletonSectionHeader text="Top tracks" staggerDelay={0} />
-            <SkeletonButton text="play all" staggerDelay={0} />
-            <SkeletonTrackList count={3} staggerBase={100} />
+            <SkeletonSectionHeader staggerDelay={0} />
+            <SkeletonButton staggerDelay={0} />
+            <SkeletonTrackList count={3} staggerBase={200} />
           </section>
         </div>
       </>
@@ -147,7 +147,7 @@ function HomePage({ onOpenNowPlaying }) {
     <>
       <Header title="VYBE" subtitle="Digital Frequency — Your vibe, processed" />
 
-      <div className="grid-texture space-y-8 px-5">
+      <div className="stagger grid-texture space-y-8 px-5">
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-bold text-bright">Recently played</h2>
