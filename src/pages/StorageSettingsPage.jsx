@@ -54,13 +54,12 @@ const MusicPermissionIcon = () => (
 )
 
 
-function StorageSettingsPage({ onBack }) {
+function StorageSettingsPage({ onBack, showToast }) {
   const [tracksCount, setTracksCount] = useState(0)
   const [playlistsCount, setPlaylistsCount] = useState(0)
   const [historyCount, setHistoryCount] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [removedMessage, setRemovedMessage] = useState(null)
   const [ready, setReady] = useState(false)
 
   // Brief skeleton when opening the page (count load stays separate)
@@ -108,9 +107,7 @@ function StorageSettingsPage({ onBack }) {
     setError(null)
     try {
       const removed = await removeDuplicateTracks()
-      setRemovedMessage(
-        removed > 0 ? `Removed ${removed} duplicate track${removed === 1 ? '' : 's'}` : 'No duplicates found'
-      )
+      showToast(removed > 0 ? `Removed ${removed} duplicate track${removed === 1 ? '' : 's'}` : 'No duplicates found')
       await refreshCounts()
     } catch (e) {
       console.error('Failed to remove duplicates:', e)
@@ -301,11 +298,11 @@ function StorageSettingsPage({ onBack }) {
           </p>
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               if (window.Android && window.Android.openAppSettings) {
                 window.Android.openAppSettings()
               } else {
-                alert('Open app settings from device settings')
+                showToast('Open app settings from device settings')
               }
             }}
             className="flex items-center justify-center gap-2 rounded-lg bg-glow px-3 py-2 font-tech uppercase tracking-wider text-night glow-neon transition-all w-full whitespace-nowrap"
@@ -372,9 +369,6 @@ function StorageSettingsPage({ onBack }) {
             >
               remove duplicates
             </button>
-            {removedMessage && (
-              <p className="font-tech text-xs text-glow mt-3">{removedMessage}</p>
-            )}
           </div>
         )}
 

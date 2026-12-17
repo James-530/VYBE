@@ -26,7 +26,7 @@ const TrashIcon = () => (
   </svg>
 )
 
-function PlaylistsPage({ onPlaylistTap }) {
+function PlaylistsPage({ onPlaylistTap, showToast }) {
   const [showNewPlaylist, setShowNewPlaylist] = useState(false)
   const [newPlaylistName, setNewPlaylistName] = useState('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -135,10 +135,12 @@ function PlaylistsPage({ onPlaylistTap }) {
 
     try {
       await create(trimmedName)
+      showToast('Playlist created')
       setNewPlaylistName('')
       setShowNewPlaylist(false)
     } catch (e) {
       console.error('VYBE: failed to create playlist', e)
+      showToast('Failed to create playlist')
     }
   }
 

@@ -17,7 +17,7 @@ const HeartFilledIcon = () => (
   </svg>
 )
 
-function NowPlayingPage({ onBack }) {
+function NowPlayingPage({ onBack, showToast }) {
   const { queue, currentIndex, isPlaying, currentTime, duration, togglePlay, next, previous, seek, isShuffled, toggleShuffle, repeatMode, toggleRepeat } = usePlayer()
   const { isFavorite, toggleFavorite } = useFavoritesContext()
   const track = queue[currentIndex]
@@ -53,7 +53,10 @@ function NowPlayingPage({ onBack }) {
         </span>
         <button
           type="button"
-          onClick={() => toggleFavorite(track)}
+          onClick={() => {
+            showToast(isFavorite(track.id) ? 'Removed from favorites' : 'Added to favorites')
+            toggleFavorite(track)
+          }}
           className={`rounded-full p-2 hover:bg-edge focus-visible:ring-2 focus-visible:ring-glow ${isFavorite(track.id) ? 'text-glow' : 'text-bright'}`}
           aria-label={isFavorite(track.id) ? 'Remove from favorites' : 'Add to favorites'}
           aria-pressed={isFavorite(track.id)}

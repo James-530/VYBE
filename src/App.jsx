@@ -1,6 +1,7 @@
 import { useState } from "react";
 import BottomNav from "./components/BottomNav.jsx";
 import MiniPlayer from "./components/MiniPlayer.jsx";
+import Toast from "./components/Toast.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LibraryPage from "./pages/LibraryPage.jsx";
 import PlaylistsPage from "./pages/PlaylistsPage.jsx";
@@ -55,7 +56,10 @@ function AppShell() {
   const [selectedPlaylistId, setSelectedPlaylistId] = useState(null);
   const [nowPlayingSource, setNowPlayingSource] = useState(null);
   const [settingsSection, setSettingsSection] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
   const { exitSelectionMode } = useSelection();
+
+  const showToast = (message) => setToastMessage(message);
 
   const Page = PAGES[activeTab === "settings" && settingsSection ? settingsSection : activeTab];
   const isDetailView = selectedPlaylistId !== null;
@@ -99,7 +103,7 @@ function AppShell() {
     <>
       {showNowPlaying ? (
         <div key={`nowplaying-${showNowPlaying}`} className="page-enter flex min-h-0 flex-1 flex-col">
-          <NowPlayingPage onBack={closeNowPlaying} source={nowPlayingSource} />
+          <NowPlayingPage onBack={closeNowPlaying} source={nowPlayingSource} showToast={showToast} />
         </div>
       ) : isDetailView ? (
         <>
@@ -108,6 +112,7 @@ function AppShell() {
               <PlaylistDetailPage
                 playlistId={selectedPlaylistId}
                 onBack={goBackToPlaylists}
+                showToast={showToast}
               />
             </div>
           </main>
@@ -122,16 +127,16 @@ function AppShell() {
           <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
             <div key={lastTab} className="page-enter">
               {Page === AppearanceSettingsPage && (
-                <AppearanceSettingsPage onBack={goBackFromSettings} />
+                <AppearanceSettingsPage onBack={goBackFromSettings} showToast={showToast} />
               )}
               {Page === StorageSettingsPage && (
-                <StorageSettingsPage onBack={goBackFromSettings} />
+                <StorageSettingsPage onBack={goBackFromSettings} showToast={showToast} />
               )}
               {Page === PlaybackSettingsPage && (
-                <PlaybackSettingsPage onBack={goBackFromSettings} />
+                <PlaybackSettingsPage onBack={goBackFromSettings} showToast={showToast} />
               )}
               {Page === PrivacySettingsPage && (
-                <PrivacySettingsPage onBack={goBackFromSettings} />
+                <PrivacySettingsPage onBack={goBackFromSettings} showToast={showToast} />
               )}
             </div>
           </main>
@@ -150,6 +155,7 @@ function AppShell() {
                 onPlaylistTap={(id) => setSelectedPlaylistId(id)}
                 onOpenNowPlaying={openNowPlaying}
                 onNavigate={navigateToSettingsSection}
+                showToast={showToast}
               />
             </div>
           </main>
@@ -162,6 +168,7 @@ function AppShell() {
           />
         </>
       )}
+      {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage(null)} />}
     </>
   );
 }

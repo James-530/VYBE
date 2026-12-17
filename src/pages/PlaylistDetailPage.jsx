@@ -22,37 +22,33 @@ const HeartFilledIcon = ({ className }) => (
   </svg>
 )
 
-// Checkbox icon for selection mode
-const CheckboxIcon = ({ checked }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill={checked ? "currentColor" : "none"}
-    stroke={checked ? "none" : "currentColor"}
-    strokeWidth={checked ? 0 : 2}
-    className="h-5 w-5"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M5 13l4 4L19 7"
-    />
-    <rect x="2" y="2" width="20" height="20" rx="2" />
+// Checkbox icon for selection mode (same design as songs library)
+const CheckboxIcon = ({ selected }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`h-6 w-6 flex-none ${selected ? 'text-glow' : 'text-mute'}`}>
+    {selected ? (
+      <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round" />
+    ) : (
+      <rect x="3" y="3" width="18" height="18" rx="2" strokeLinecap="round" strokeLinejoin="round" />
+    )}
   </svg>
 )
 
-function PlaylistDetailPage({ playlistId, onBack }) {
+function PlaylistDetailPage({ playlistId, onBack, showToast }) {
   const { removeTrack, playlists, loaded } = usePlaylistsContext()
   const { isFavorite, toggleFavorite } = useFavoritesContext()
   const { playTracks, queue, currentIndex } = usePlayer()
-  const { isSelectionMode, selectedIds, toggleSelect, clearSelection, enterSelectionMode, exitSelectionMode } = useSelection()
+  const { isSelectionMode, selectedIds, toggleSelect, selectAll, clearSelection, enterSelectionMode, exitSelectionMode, bulkSetFavorite } = useSelection()
   const [tracks, setTracks] = useState([])
   const [loadingTracks, setLoadingTracks] = useState(false)
 
   // Selection mode helpers
   const pressTimerRef = useRef(null)
+  // Timestamp when long-press fired; clicks within ~400ms are suppressed
+  const longPressTimeRef = useRef(0)
   const handlePressStart = (track) => {
     if (isSelectionMode) return
     pressTimerRef.current = setTimeout(() => {
+      longPressTimeRef.current = Date.now()
       enterSelectionMode(track.id)
     }, 500)
   }
@@ -62,6 +58,11 @@ function PlaylistDetailPage({ playlistId, onBack }) {
       pressTimerRef.current = null
     }
   }
+
+  // Clear the long-press timer if the page unmounts mid-press
+  useEffect(() => () => {
+    if (pressTimerRef.current) clearTimeout(pressTimerRef.current)
+  }, [])
 
   // Find playlist from current playlists state
   const playlist = playlists.find((p) => p && p.id === playlistId)
@@ -110,6 +111,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
     setTracks((prev) => prev.filter((t) => t.id !== trackId))
     setShowRemoveConfirm(false)
     setTrackToRemove(null)
+    showToast('Removed from playlist')
   }
 
   // Remove all selected tracks from playlist
@@ -122,6 +124,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
     setTracks((prev) => prev.filter((t) => !selectedIds.has(t.id)))
     setShowBulkRemoveConfirm(false)
     clearSelection()
+    showToast(`${selectedTrackIds.length} track${selectedTrackIds.length > 1 ? 's' : ''} removed`)
   }
 
   // Ellipsis menu state
@@ -253,12 +256,8 @@ function PlaylistDetailPage({ playlistId, onBack }) {
         </p>
       </div>
 
-      {/* Play button / Selection indicator */}
-      {isSelectionMode ? (
-        <div className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-tech uppercase tracking-wider text-night transition-all glow-neon pointer-events-none opacity-50">
-          <span>selection mode: tap tracks to select</span>
-        </div>
-      ) : (
+      {/* Play button */}
+      {!isSelectionMode && (
         <button
           type="button"
           onClick={handlePlayPlaylist}
@@ -296,6 +295,10 @@ function PlaylistDetailPage({ playlistId, onBack }) {
             const isMenuOpen = openMenuTrackId === track.id
 
             const handleClick = () => {
+              // The click right after a long-press must not undo the selection
+              if (Date.now() - longPressTimeRef.current < 400) {
+                return
+              }
               if (isSelectionMode) {
                 toggleSelect(track.id)
               } else {
@@ -309,7 +312,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                 className={`flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden transition-colors duration-150 ${isSelected ? 'border-glow/50 bg-glow/5' : ''}`}
               >
                 {isSelectionMode && (
-                  <CheckboxIcon checked={isSelected} className="flex-none text-glow" />
+                  <CheckboxIcon selected={isSelected} />
                 )}
                 <button
                   type="button"
@@ -374,9 +377,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                 <div className="flex flex-wrap gap-2 min-w-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      tracks.forEach(t => toggleSelect(t.id))
-                    }}
+                    onClick={() => selectAll(tracks.map(t => t.id))}
                     className="rounded-lg bg-glow px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-night"
                   >
                     select all
@@ -399,13 +400,22 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                     onClick={() => {
                       const selectedTracks = tracks.filter(t => selectedIds.has(t.id))
                       if (selectedTracks.length > 0) {
-                        selectedTracks.forEach(t => toggleFavorite(t))
-                        clearSelection()
+                        // If any selected track is not favorited, favorite all; otherwise unfavorite all
+                        const anyUnfavorited = selectedTracks.some(t => !isFavorite(t.id))
+                        bulkSetFavorite(selectedTracks, anyUnfavorited)
+                        showToast(`${selectedTracks.length} ${anyUnfavorited ? 'added to' : 'removed from'} favorites`)
                       }
                     }}
-                    className="rounded-lg bg-panel px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-bright hover:bg-edge"
+                    className="rounded-lg bg-panel px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-bright hover:bg-edge flex items-center gap-1"
                   >
-                    toggle fav
+                    {selectedIds.size > 0 && tracks.filter(t => selectedIds.has(t.id)).every(t => isFavorite(t.id)) ? (
+                      <HeartFilledIcon className="h-4 w-4" />
+                    ) : (
+                      <HeartIcon className="h-4 w-4" />
+                    )}
+                    <span>
+                      {selectedIds.size > 0 && tracks.filter(t => selectedIds.has(t.id)).every(t => isFavorite(t.id)) ? 'unfavorite' : 'favorite'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -443,6 +453,7 @@ function PlaylistDetailPage({ playlistId, onBack }) {
                 onClick={() => {
                   const track = tracks.find((t) => t.id === openMenuTrackId)
                   if (track) {
+                    showToast(isFavorite(track.id) ? 'Removed from favorites' : 'Added to favorites')
                     toggleFavorite(track)
                   }
                   setOpenMenuTrackId(null)

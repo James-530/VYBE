@@ -83,10 +83,6 @@ export async function openAppSettings() {
     }
   }
   console.log('[VYBE] openAppSettings: not on native platform or method unavailable')
-  // On web or non-native platforms, show a user-friendly message
-  if (typeof window !== 'undefined' && window.alert) {
-    window.alert('To enable "Music and audio" permission:\n\nSettings → Apps → VYBE → Permissions → Music and audio')
-  }
   return false
 }
 

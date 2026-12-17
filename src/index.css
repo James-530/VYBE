@@ -105,6 +105,19 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* No text selection anywhere - long-press / double-tap must not open the
+   Android copy popup. Inputs stay selectable so search text can be edited. */
+* {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Faster taps: skip the double-tap-zoom wait on interactive elements */
 button,
 a,

@@ -10,7 +10,7 @@ export function SelectionProvider({ children }) {
   const [selectedIds, setSelectedIds] = useState(new Set())
   const [isSelectionMode, setIsSelectionMode] = useState(false)
 
-  const { toggleFavorite } = useFavoritesContext()
+  const { toggleFavorite, favoriteIds } = useFavoritesContext()
   const { addTrack } = usePlaylistsContext()
   const { playTracks } = usePlayer()
 
@@ -62,13 +62,24 @@ export function SelectionProvider({ children }) {
     return true
   }, [addTrack, clearSelection])
 
-  // Bulk toggle favorites on track objects
+  // Bulk toggle favorites on track objects (does NOT clear selection - menu stays open)
   const bulkToggleFavorite = useCallback(async (trackObjects = []) => {
     for (const track of trackObjects) {
       await toggleFavorite(track)
     }
-    clearSelection()
-  }, [toggleFavorite, clearSelection])
+  }, [toggleFavorite])
+
+  // Bulk set favorite state for all selected tracks
+  // If any selected track is not favorited, favorite all; otherwise unfavorite all
+  const bulkSetFavorite = useCallback(async (trackObjects = [], favorite) => {
+    for (const track of trackObjects) {
+      // Only update if state differs from desired
+      const isFav = favoriteIds.has(track.id)
+      if (isFav !== favorite) {
+        await toggleFavorite(track)
+      }
+    }
+  }, [toggleFavorite, favoriteIds])
 
   // Bulk delete from library. Caller shows the confirm popup first,
   // so this just deletes and returns the deleted IDs.
@@ -103,6 +114,7 @@ export function SelectionProvider({ children }) {
       exitSelectionMode,
       bulkAddToPlaylist,
       bulkToggleFavorite,
+      bulkSetFavorite,
       bulkDelete,
       bulkAddToQueue,
     }),
@@ -118,6 +130,7 @@ export function SelectionProvider({ children }) {
       exitSelectionMode,
       bulkAddToPlaylist,
       bulkToggleFavorite,
+      bulkSetFavorite,
       bulkDelete,
       bulkAddToQueue,
     ]
