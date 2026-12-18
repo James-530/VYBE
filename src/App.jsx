@@ -1,6 +1,7 @@
 import { useState } from "react";
 import BottomNav from "./components/BottomNav.jsx";
 import MiniPlayer from "./components/MiniPlayer.jsx";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 import Toast from "./components/Toast.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LibraryPage from "./pages/LibraryPage.jsx";
@@ -168,6 +169,8 @@ function AppShell() {
           />
         </>
       )}
+      {/* Button hidden on NowPlaying (no scrolling there) */}
+      {!showNowPlaying && <ScrollToTop />}
       {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage(null)} />}
     </>
   );

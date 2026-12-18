@@ -296,3 +296,22 @@ a,
 .transition-tab {
   transition: opacity 200ms ease-in-out;
 }
+
+/* Floating scroll-to-top button push-up: animates when the MiniPlayer
+   appears and shoves the button from above BottomNav (bottom-20) to above
+   MiniPlayer (bottom-36). Keyframes + key remount because APK WebView drops
+   CSS transitions (see ScrollToTop.jsx). */
+@keyframes push-up {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.push-up-enter {
+  animation: push-up 300ms ease-in-out;
+}
