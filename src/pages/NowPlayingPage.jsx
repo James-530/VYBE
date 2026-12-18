@@ -37,7 +37,7 @@ function NowPlayingPage({ onBack, showToast }) {
   return (
     <div className="grid-texture flex h-full flex-col bg-night">
       {/* Header with back button */}
-      <header className="safe-top flex items-center justify-between px-4 pt-3 pb-4">
+      <header className="safe-top safe-bottom flex items-center justify-between px-4 pt-3 pb-4">
         <button
           type="button"
           onClick={onBack}

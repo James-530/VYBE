@@ -18,6 +18,7 @@ export default function ScrollToTop() {
   const [show, setShow] = useState(false);
   const { queue, currentIndex } = usePlayer();
   const rafRef = useRef(null);
+  const scrollTargetRef = useRef(null);
 
   // Computed fresh on every render so the button repositions when the
   // MiniPlayer opens/closes and the keyframes replay.
@@ -35,17 +36,24 @@ export default function ScrollToTop() {
 
   // Pages scroll inside <main> (overflow-y-auto), not the window, so the
   // button watches the main scroll container instead of window.scrollY.
-  // Scroll events don't bubble, but they reach listeners registered in the
-  // capture phase — so one document-level capture listener survives page
-  // switches even though each branch renders its own <main> node.
+  // Library page has its own inner scroll container (data-library-scroll),
+  // so we also watch that. Scroll events don't bubble, but they reach
+  // listeners registered in the capture phase — so one document-level
+  // capture listener survives page switches even though each branch
+  // renders its own <main> node.
   useEffect(() => {
     const onScroll = (event) => {
       const el = event.target;
-      // A zero-size main (mid page-swap, or a non-scrolling one like
-      // NowPlaying) has no trustworthy scroll position — ignore it so the
-      // button can't flicker during fast back-navigation.
+      // Check for library scroll container first
+      if (el.dataset?.libraryScroll === "true") {
+        setShow(el.scrollTop > 200);
+        scrollTargetRef.current = el;
+        return;
+      }
+      // Fallback to main element
       if (el.tagName !== "MAIN" || el.clientWidth === 0 || el.clientHeight === 0) return;
       setShow(el.scrollTop > 200);
+      scrollTargetRef.current = el;
     };
     document.addEventListener("scroll", onScroll, true);
     return () => {
@@ -56,9 +64,9 @@ export default function ScrollToTop() {
 
   const scrollToTop = () => {
     cancelScroll();
-    const main = document.querySelector("main");
-    if (!main) return;
-    const start = main.scrollTop;
+    const target = scrollTargetRef.current || document.querySelector("main") || document.querySelector('[data-library-scroll="true"]');
+    if (!target) return;
+    const start = target.scrollTop;
     // Duration scales with distance (250–500ms) so short hops feel snappy
     // and long ones still land gently. Ease-out: fast start, soft stop —
     // how physical scrolling decays.
@@ -70,14 +78,14 @@ export default function ScrollToTop() {
     const step = (now) => {
       const progress = Math.min((now - startTime) / duration, 1);
       const ease = 1 - Math.pow(1 - progress, 3);
-      main.scrollTop = start * (1 - ease);
+      target.scrollTop = start * (1 - ease);
       if (progress < 1) {
         rafRef.current = requestAnimationFrame(step);
       } else {
         rafRef.current = null;
       }
     };
-    main.addEventListener("touchstart", cancelScroll, { once: true, passive: true });
+    target.addEventListener("touchstart", cancelScroll, { once: true, passive: true });
     rafRef.current = requestAnimationFrame(step);
   };
 

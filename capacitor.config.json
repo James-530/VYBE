@@ -2,6 +2,9 @@
   "appId": "com.james530.musicapp",
   "appName": "VYBE",
   "webDir": "dist",
+  "android": {
+    "orientation": "portrait"
+  },
   "plugins": {
     "AudioPicker": {
       "classpath": "com.james530.musicapp.plugins.AudioPickerPlugin"

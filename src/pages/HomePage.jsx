@@ -147,7 +147,7 @@ function HomePage({ onOpenNowPlaying }) {
     <>
       <Header title="VYBE" subtitle="Digital Frequency — Your vibe, processed" />
 
-      <div className="stagger grid-texture space-y-8 px-5">
+      <div className="stagger grid-texture space-y-8 px-5 pb-24 safe-bottom">
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-bold text-bright">Recently played</h2>

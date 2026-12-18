@@ -11,10 +11,7 @@ function normalize(str) {
 export const SORT_OPTIONS = [
   { id: 'title-asc', label: 'Title A–Z' },
   { id: 'title-desc', label: 'Title Z–A' },
-  { id: 'artist-asc', label: 'Artist A–Z' },
-  { id: 'artist-desc', label: 'Artist Z–A' },
   { id: 'recent', label: 'Recently Added' },
-  { id: 'duration', label: 'Duration' },
 ]
 
 // Returns a new sorted array; the input list is never reordered.
@@ -39,10 +36,7 @@ function comparatorFor(sortId) {
   switch (sortId) {
     case 'title-asc': return byString((t) => t.title, (t) => t.artist)
     case 'title-desc': return reverse(byString((t) => t.title, (t) => t.artist))
-    case 'artist-asc': return byString((t) => t.artist, (t) => t.title)
-    case 'artist-desc': return reverse(byString((t) => t.artist, (t) => t.title))
     case 'recent': return (a, b) => asTime(b.addedAt) - asTime(a.addedAt)
-    case 'duration': return durationComparator
     default: return () => 0
   }
 }

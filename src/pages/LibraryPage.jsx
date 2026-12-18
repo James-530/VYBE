@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
+import FastScroller from '../components/FastScroller.jsx'
 import { SkeletonTrackList, SkeletonBase, SkeletonSectionHeader, SkeletonHeader } from '../components/Skeleton.jsx'
 import ArtistListPage from './ArtistListPage.jsx'
 import AlbumListPage from './AlbumListPage.jsx'
@@ -88,6 +89,7 @@ function LibraryPage({ showToast }) {
   const sortButtonRef = useRef(null)
   const sortMenuRef = useRef(null)
   const [sortMenuPosition, setSortMenuPosition] = useState({ left: 0, top: 0 })
+  const scrollContainerRef = useRef(null)
   // Shared long-press timer: only one press can be active at a time
   const pressTimerRef = useRef(null)
   // Timestamp of the last long-press (suppress clicks within ~400ms after)
@@ -405,8 +407,9 @@ function LibraryPage({ showToast }) {
   }
 
   const renderTabContent = () => {
+    const isTitleSort = sortId === 'title-asc' || sortId === 'title-desc'
     return (
-      <>
+      <div className="flex h-full min-h-0 flex-col">
         <Header title="Library" subtitle="Digital Frequency — Everything on your device" signalDot />
 
         {/* Sub-tab navigation */}
@@ -536,8 +539,10 @@ function LibraryPage({ showToast }) {
           )}
         </div>
 
+      {/* Negative bottom margin reuses the .pb-shell constant so the song
+          list extends behind the MiniPlayer instead of stopping above it */}
       {activeTab === 'songs' && hasTracks && (
-        <div className="stagger mt-4 px-4 min-w-0 overflow-x-hidden">
+        <div className="stagger mt-4 px-4 min-w-0 overflow-x-hidden flex flex-1 min-h-0 flex-col mb-[calc(-9.5rem_-_env(safe-area-inset-bottom))]">
           {status && <p className="mb-4 text-sm text-mute min-w-0">{status}</p>}
 
           {/* Search and sort controls */}
@@ -655,8 +660,10 @@ function LibraryPage({ showToast }) {
             </p>
           )}
 
-          {/* Track list with ellipsis menu */}
-          <ul className="space-y-3 min-w-0 pt-3">
+          {/* Dedicated scroll container: only the song list scrolls */}
+          <div className="relative flex-1 min-h-0">
+            {/* Track list with ellipsis menu */}
+            <ul className={`pb-shell space-y-3 min-w-0 pt-3 overflow-y-auto h-full ${isTitleSort ? 'pr-10' : ''}`} ref={scrollContainerRef} data-library-scroll="true">
             {visibleTracks.map((track, index) => {
               const playingThis = queue[currentIndex]?.id === track.id
               const isMenuOpen = openMenuTrackId === track.id
@@ -691,6 +698,7 @@ function LibraryPage({ showToast }) {
               return (
                 <li
                   key={track.id}
+                  data-track-index={index}
                   className={`flex w-full items-center gap-3 rounded-xl border border-edge bg-panel2 px-3 py-3 min-w-0 overflow-x-hidden transition-colors duration-150 ${trackSelected ? 'border-glow/50 bg-glow/5' : 'hover:bg-panel3/50'}`}
                 >
                   {isSelectionMode && (
@@ -751,7 +759,16 @@ function LibraryPage({ showToast }) {
                 </li>
               )
             })}
-          </ul>
+            </ul>
+
+            {/* Fast Scroller - A-Z index for alphabetical title sort */}
+            <FastScroller
+              tracks={visibleTracks}
+              sortId={sortId}
+              isActive={!isSelectionMode}
+              scrollContainerRef={scrollContainerRef}
+            />
+          </div>
 
           {/* Track options dropdown (outside card - fixed position) */}
           {openMenuTrackId !== null && (
@@ -1163,7 +1180,7 @@ function LibraryPage({ showToast }) {
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }
 

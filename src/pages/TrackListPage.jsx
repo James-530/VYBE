@@ -231,7 +231,7 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted, showTo
           </button>
         </div>
       ) : (
-        <div className="stagger space-y-3 px-3 min-w-0 overflow-x-hidden">
+        <div className="stagger space-y-3 px-3 min-w-0 overflow-x-hidden safe-bottom">
           {tracks.map((track, index) => {
             const playingThis = queue[currentIndex]?.id === track.id
             const isMenuOpen = openMenuTrackId === track.id

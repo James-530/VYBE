@@ -68,7 +68,7 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTra
           <p className="mt-1 text-sm font-tech text-pulse/90 uppercase tracking-wider">Your artists</p>
         </header>
       )}
-      <div className="space-y-3 px-4 min-w-0 overflow-x-hidden">
+      <div className="space-y-3 px-4 min-w-0 overflow-x-hidden safe-bottom">
         {artists.length === 0 ? (
           <div className="flex flex-col items-center gap-4 pt-16">
             <p className="text-lg font-tech text-bright uppercase tracking-wider">no artists yet</p>
