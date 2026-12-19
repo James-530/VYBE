@@ -246,7 +246,7 @@ export function SkeletonSectionHeader({ staggerDelay = 0 }) {
 /* Horizontal album row skeleton - for home page album row */
 export function SkeletonAlbumRow({ count = 5, staggerBase = 0 }) {
   return (
-    <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-3">
+    <div className="-mx-5 flex gap-4 overflow-x-auto overflow-y-clip px-5 pb-3">
       {Array.from({ length: count }).map((_, i) => (
         <SkeletonAlbumCardHorizontal key={i} staggerDelay={staggerBase + i * 100} />
       ))}

@@ -147,40 +147,45 @@ function HomePage({ onOpenNowPlaying }) {
     <>
       <Header title="VYBE" subtitle="Digital Frequency — Your vibe, processed" />
 
-      <div className="stagger grid-texture space-y-8 px-5 pb-24 safe-bottom">
+      <div className="stagger grid-texture space-y-8 px-5">
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-bold text-bright">Recently played</h2>
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-glow"
-            />
+            <div className="flex items-center gap-3">
+              {recent.length > 0 && (
+                <button
+                  onClick={() => clearHistory().then(() => {
+                    setRecent([])
+                    setTopTracks([])
+                  })}
+                  className="font-tech text-[11px] text-mute hover:text-bright focus-visible:ring-2 focus-visible:ring-glow px-2 py-1 rounded uppercase tracking-wider"
+                  aria-label="Clear history"
+                >
+                  Clear
+                </button>
+              )}
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-glow"
+              />
+            </div>
           </div>
           {recent.length === 0 ? (
             <p className="font-tech text-[11px] text-mute uppercase tracking-wider">
               No signal received yet
             </p>
           ) : (
-            <div className="scrollbar-cyan -mx-5 flex gap-4 overflow-x-auto px-5 pb-3">
+            <div className="-mx-5 flex gap-4 overflow-x-auto overflow-y-clip px-5">
               {recent.map((item) => (
-                <AlbumCard
-                  key={item.id}
-                  title={item.title}
-                  artist={item.artist}
-                  track={item.track}
-                  onOpenPlayer={handleOpenPlayer}
-                />
+                <div key={item.id} className="w-36 shrink-0">
+                  <AlbumCard
+                    title={item.title}
+                    artist={item.artist}
+                    track={item.track}
+                    onOpenPlayer={handleOpenPlayer}
+                  />
+                </div>
               ))}
-              <button
-                onClick={() => clearHistory().then(() => {
-                  setRecent([])
-                  setTopTracks([])
-                })}
-                className="font-tech text-[11px] text-mute hover:text-bright focus-visible:ring-2 focus-visible:ring-glow px-2 py-1 rounded uppercase tracking-wider"
-                aria-label="Clear history"
-              >
-                Clear
-              </button>
             </div>
           )}
         </section>

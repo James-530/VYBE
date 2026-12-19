@@ -203,8 +203,9 @@ function FastScroller({ tracks, sortId, isActive, scrollContainerRef }) {
     }
   }, [scrollContainerRef, tracks, isActive, isTitleSort, isDragging, getSectionKey])
 
-  // Don't render if not active or not title sort or one or fewer sections
-  if (!isActive || !isTitleSort || sections.length <= 1) return null
+  // Don't render if not title sort
+  // isActive pauses scroll-position syncing, not visibility
+  if (!isTitleSort) return null
 
   return (
     <>
@@ -212,10 +213,8 @@ function FastScroller({ tracks, sortId, isActive, scrollContainerRef }) {
         ref={stripRef}
         data-fast-scroller
         className={[
-          isActive
-            ? 'fixed right-2 top-32 bottom-[calc(9.5rem_+_env(safe-area-inset-bottom))]'
-            : 'absolute right-0 top-0 bottom-[calc(9.5rem_+_env(safe-area-inset-bottom))]',
-          'z-10 flex flex-col items-center justify-center px-1 touch-none select-none',
+          'absolute right-2 top-0 bottom-0',
+          'z-10 flex flex-col items-center justify-between py-1 px-0.5 touch-none select-none',
         ].join(' ')}
         onTouchStart={handleTouchStart}
         onTouchEnd={endDrag}
@@ -238,11 +237,10 @@ function FastScroller({ tracks, sortId, isActive, scrollContainerRef }) {
               type="button"
               onClick={() => handleLetterClick(letter)}
               className={[
-                'flex-none w-5',
-                'text-[10px] leading-none',
+                'flex-1 min-h-0 w-4',
+                'text-[9px] leading-none',
                 'font-tech uppercase tracking-wider',
                 'flex items-center justify-center',
-                'py-[2.5px]',
                 hasSection ? 'text-pulse/70' : 'text-edge',
                 isCurrent && 'text-glow text-glow-neon',
               ].join(' ')}
@@ -257,14 +255,14 @@ function FastScroller({ tracks, sortId, isActive, scrollContainerRef }) {
 
       {/* Floating letter indicator near the finger while dragging. Inline
           transform would fight the pop-in keyframes (APK WebView), so the
-          bubble is centered with a fixed height and negative top offset. Its
-          top is relative to the transformed list wrapper (the containing
-          block for fixed children), so dragY is stored wrapper-relative. */}
+          bubble is centered with a fixed height and negative top offset. It is
+          absolutely positioned inside the non-scrolling list wrapper, so
+          dragY is measured from the strip (which spans that wrapper). */}
       {isDragging && dragLetter && (
         <div
           key={dragLetter}
           className={[
-            'menu-enter pointer-events-none fixed right-10 z-50',
+            'menu-enter pointer-events-none absolute right-12 z-50',
             'bg-panel2 border border-edge rounded-lg',
             'flex items-center justify-center w-14 h-14 -mt-7',
             'font-tech text-2xl text-glow text-glow-neon',

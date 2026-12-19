@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BottomNav from "./components/BottomNav.jsx";
 import MiniPlayer from "./components/MiniPlayer.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
@@ -13,7 +13,7 @@ import StorageSettingsPage from "./pages/StorageSettingsPage.jsx";
 import PlaybackSettingsPage from "./pages/PlaybackSettingsPage.jsx";
 import PrivacySettingsPage from "./pages/PrivacySettingsPage.jsx";
 import NowPlayingPage from "./pages/NowPlayingPage.jsx";
-import { PlayerProvider } from "./lib/PlayerContext.jsx";
+import { PlayerProvider, usePlayer } from "./lib/PlayerContext.jsx";
 import { PlaylistsProvider } from "./lib/usePlaylists.jsx";
 import { FavoritesProvider } from "./lib/useFavorites.jsx";
 import { SelectionProvider, useSelection } from "./lib/useSelection.jsx";
@@ -59,12 +59,37 @@ function AppShell() {
   const [settingsSection, setSettingsSection] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
   const { exitSelectionMode } = useSelection();
+  const { isMiniPlayerVisible } = usePlayer();
+
+  // Show scrollbars while scrolling, then hide them after 1s of inactivity.
+  // Capture phase catches scroll events from nested scroll containers too.
+  useEffect(() => {
+    const root = document.documentElement;
+    let hideTimer = null;
+
+    const handleScroll = () => {
+      root.classList.add("scrollbars-active");
+      window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => {
+        root.classList.remove("scrollbars-active");
+      }, 1000);
+    };
+
+    document.addEventListener("scroll", handleScroll, true);
+    return () => {
+      document.removeEventListener("scroll", handleScroll, true);
+      window.clearTimeout(hideTimer);
+      root.classList.remove("scrollbars-active");
+    };
+  }, []);
 
   const showToast = (message) => setToastMessage(message);
 
   const Page = PAGES[activeTab === "settings" && settingsSection ? settingsSection : activeTab];
   const isDetailView = selectedPlaylistId !== null;
   const isSettingsDetail = activeTab === "settings" && settingsSection;
+  // Library manages its own inner scroll container instead of scrolling <main>
+  const isLibraryPage = activeTab === "library" && !isDetailView && !isSettingsDetail;
 
   // Leaving playlist detail also leaves selection mode
   const goBackToPlaylists = () => {
@@ -109,7 +134,7 @@ function AppShell() {
       ) : isDetailView ? (
         <>
           <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-            <div key={lastTab} className="page-enter">
+            <div key={lastTab} className={`page-enter min-h-full ${isMiniPlayerVisible ? 'pb-20' : 'pb-12'}`}>
               <PlaylistDetailPage
                 playlistId={selectedPlaylistId}
                 onBack={goBackToPlaylists}
@@ -126,7 +151,7 @@ function AppShell() {
       ) : isSettingsDetail ? (
         <>
           <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-            <div key={lastTab} className="page-enter">
+            <div key={lastTab} className={`page-enter min-h-full ${isMiniPlayerVisible ? 'pb-20' : 'pb-12'}`}>
               {Page === AppearanceSettingsPage && (
                 <AppearanceSettingsPage onBack={goBackFromSettings} showToast={showToast} />
               )}
@@ -151,7 +176,8 @@ function AppShell() {
         <>
           {/* flex-1 min-h-0: page scrolls independently, header/nav stay put */}
           <main className="pb-shell min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-            <div key={lastTab} className="page-enter h-full">
+            {/* Library fills the available height so only its list scrolls; other pages grow naturally */}
+            <div key={lastTab} className={`page-enter ${isLibraryPage ? 'h-full' : 'min-h-full'} ${isMiniPlayerVisible ? 'pb-20' : 'pb-12'}`}>
               <Page
                 onPlaylistTap={(id) => setSelectedPlaylistId(id)}
                 onOpenNowPlaying={openNowPlaying}

@@ -19,8 +19,6 @@ export function usePlayer() {
 export function PlayerProvider({ children }) {
   const audioRef = useRef(null)
   const urlRef = useRef(null)
-  // Event listeners are attached once (below), so they read the latest
-  // queue and index through this ref instead of a stale closure.
   const positionRef = useRef({ queue: [], currentIndex: -1 })
   const loadAndPlayRef = useRef(null)
   const isShuffledRef = useRef(false)
@@ -40,6 +38,10 @@ export function PlayerProvider({ children }) {
     const saved = localStorage.getItem('vybe-repeatMode')
     return saved || 'off'
   })
+
+  // MiniPlayer visibility: track is loaded (not null)
+  const track = queue[currentIndex] || null
+  const isMiniPlayerVisible = track !== null
 
   // Event listeners are attached once (below), so they read the latest
   // queue and index through this ref instead of a stale closure.
@@ -534,7 +536,7 @@ export function PlayerProvider({ children }) {
 
   return (
     <PlayerContext.Provider
-      value={{ queue, currentIndex, isPlaying, currentTime, duration, playError, playTracks, togglePlay, next, previous, seek, isShuffled, toggleShuffle, repeatMode, setRepeatMode: setRepeatModeCallback, toggleRepeat, getNextTrackIndex }}
+      value={{ queue, currentIndex, isPlaying, currentTime, duration, playError, playTracks, togglePlay, next, previous, seek, isShuffled, toggleShuffle, repeatMode, setRepeatMode: setRepeatModeCallback, toggleRepeat, getNextTrackIndex, isMiniPlayerVisible }}
     >
       {children}
     </PlayerContext.Provider>

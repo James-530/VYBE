@@ -69,7 +69,7 @@ function LibraryPage({ showToast }) {
   const [storageError, setStorageError] = useState(false)
   const [status, setStatus] = useState('')
   const [needsPermission, setNeedsPermission] = useState(false)
-  const { playTracks, currentIndex, queue } = usePlayer()
+  const { playTracks, currentIndex, queue, isMiniPlayerVisible } = usePlayer()
   const [showPlaylistPicker, setShowPlaylistPicker] = useState(false)
   const [trackToAdd, setTrackToAdd] = useState(null)
   const [tracksToAdd, setTracksToAdd] = useState([])
@@ -342,7 +342,7 @@ function LibraryPage({ showToast }) {
         {/* Library header skeleton - real tab content always sits under the Header */}
         <SkeletonHeader staggerDelay={0} />
         {/* Sub-tab navigation skeleton */}
-        <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
+        <div className="flex px-4 gap-1 border-b border-edge/30">
           {[1, 2, 3, 4].map((_, i) => (
             <SkeletonBase
               key={i}
@@ -361,7 +361,7 @@ function LibraryPage({ showToast }) {
         {activeTab === 'artists' && (
           <>
             {/* mimics ArtistListPage's inline "Artists" title shown under the library header */}
-            <header className="mt-4 px-5 pt-3 pb-4">
+            <header className="mt-4 px-5 pt-3">
               <SkeletonBase className="h-8 w-24 rounded bg-edge" delay={0} />
               <SkeletonBase className="mt-2 h-3 w-20 rounded bg-edge" delay={100} />
             </header>
@@ -384,19 +384,19 @@ function LibraryPage({ showToast }) {
         {activeTab === 'albums' && (
           <>
             {/* mimics AlbumListPage's inline "Albums" title shown under the library header */}
-            <header className="mt-4 px-5 pt-3 pb-4">
+            <header className="mt-4 px-5 pt-3">
               <SkeletonBase className="h-8 w-24 rounded bg-edge" delay={0} />
               <SkeletonBase className="mt-2 h-3 w-20 rounded bg-edge" delay={100} />
             </header>
             <div className="space-y-3">
               <SkeletonSectionHeader staggerDelay={150} />
-              <div className="flex gap-4 overflow-x-auto px-1">
-                {[1, 2, 3, 4, 5].map((_, i) => (
-                  <SkeletonBase
-                    key={i}
-                    className="aspect-square w-36 shrink-0 rounded-lg bg-edge"
-                    delay={300 + i * 100}
-                  />
+              <div className="stagger grid grid-cols-2 gap-4 px-4">
+                {[1, 2, 3, 4].map((_, i) => (
+                  <div key={i}>
+                    <SkeletonBase className="aspect-square w-full rounded-xl bg-edge" delay={300 + i * 100} />
+                    <SkeletonBase className="mt-2 h-3 w-28 rounded bg-edge" delay={350 + i * 100} />
+                    <SkeletonBase className="mt-1 h-3 w-20 rounded bg-edge" delay={400 + i * 100} />
+                  </div>
                 ))}
               </div>
             </div>
@@ -413,7 +413,7 @@ function LibraryPage({ showToast }) {
         <Header title="Library" subtitle="Digital Frequency — Everything on your device" signalDot />
 
         {/* Sub-tab navigation */}
-        <div className="flex px-4 gap-1 pb-4 border-b border-edge/30">
+        <div className="flex px-4 gap-1 border-b border-edge/30">
           {['songs', 'artists', 'albums', 'favorites'].map((tab) => (
             <button
               key={tab}
@@ -431,7 +431,7 @@ function LibraryPage({ showToast }) {
         </div>
 
         {storageError && (
-          <p className="px-4 pb-4 text-sm font-tech text-pulse/90 uppercase tracking-wider">
+          <p className="px-4 text-sm font-tech text-pulse/90 uppercase tracking-wider">
             storage not available
           </p>
         )}
@@ -542,7 +542,7 @@ function LibraryPage({ showToast }) {
       {/* Negative bottom margin reuses the .pb-shell constant so the song
           list extends behind the MiniPlayer instead of stopping above it */}
       {activeTab === 'songs' && hasTracks && (
-        <div className="stagger mt-4 px-4 min-w-0 overflow-x-hidden flex flex-1 min-h-0 flex-col mb-[calc(-9.5rem_-_env(safe-area-inset-bottom))]">
+        <div className="stagger mt-4 px-4 min-w-0 overflow-x-hidden flex flex-1 min-h-0 flex-col">
           {status && <p className="mb-4 text-sm text-mute min-w-0">{status}</p>}
 
           {/* Search and sort controls */}
@@ -867,7 +867,7 @@ function LibraryPage({ showToast }) {
       )}
 
       {activeTab === 'favorites' && loaded && !storageError && (
-        <div className="stagger mt-4 px-4 min-w-0 overflow-x-hidden">
+        <div className={`stagger mt-4 min-w-0 flex-1 min-h-0 flex flex-col ${isMiniPlayerVisible ? 'mb-4' : ''}`}>
           {favoriteTracks.length === 0 ? (
             <div className="flex flex-col items-center gap-4 px-4 pt-4">
               <p className="text-lg font-tech text-bright uppercase tracking-wider">no favorites yet</p>
@@ -881,9 +881,9 @@ function LibraryPage({ showToast }) {
                 <button
                   type="button"
                   onClick={() => playTracks(favoriteTracks, 0)}
-                  className="mx-3 mb-4 flex items-center justify-center gap-2 rounded-xl bg-glow px-4 py-3 font-tech uppercase tracking-wider text-night transition-all glow-neon"
+                  className="mx-8 mb-4 flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-glow px-4 py-2.5 text-sm font-tech uppercase tracking-wider text-night transition-all glow-neon"
                 >
-                  <div className="h-5 w-5">
+                  <div className="h-4 w-4">
                     <svg viewBox="0 0 24 24" fill="currentColor" className="h-full w-full">
                       <polygon points="6,4 6,20 16,12 6,4" />
                     </svg>
@@ -962,7 +962,8 @@ function LibraryPage({ showToast }) {
                 </div>
               )}
 
-              <ul className="space-y-3 min-w-0 pt-3">
+              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden" data-library-scroll="true">
+              <ul className="space-y-3 min-w-0 px-4 pt-3">
                 {favoriteTracks.map((track, index) => {
                   const playingThis = queue[currentIndex]?.id === track.id
                   const isMenuOpen = openMenuTrackId === track.id
@@ -1051,6 +1052,7 @@ function LibraryPage({ showToast }) {
                   )
                 })}
               </ul>
+              </div>
 
               {/* Track options dropdown (outside card - fixed position) */}
               {openMenuTrackId !== null && (
@@ -1120,13 +1122,13 @@ function LibraryPage({ showToast }) {
       )}
 
       {activeTab === 'artists' && (
-        <div className="mt-4">
+        <div className={`mt-4 min-w-0 flex-1 min-h-0 flex flex-col ${isMiniPlayerVisible ? 'mb-4' : ''}`}>
           <ArtistListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} onTrackDeleted={handleTrackDeleted} />
         </div>
       )}
 
       {activeTab === 'albums' && (
-        <div className="mt-4">
+        <div className={`mt-4 min-w-0 flex-1 min-h-0 flex flex-col ${isMiniPlayerVisible ? 'mb-4' : ''}`}>
           <AlbumListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} onTrackDeleted={handleTrackDeleted} />
         </div>
       )}

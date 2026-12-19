@@ -184,7 +184,7 @@ function PlaylistsPage({ onPlaylistTap, showToast }) {
           ))}
         </div>
       ) : (
-        <div className="stagger space-y-3 px-5 pt-3 safe-bottom">
+        <div className="stagger space-y-3 px-5 pt-3">
           <button
             type="button"
             onClick={() => setShowNewPlaylist(true)}

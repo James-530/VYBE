@@ -25,9 +25,9 @@ function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrac
         {showHeader && <Header title="Albums" subtitle="Digital Frequency — Your albums" signalDot />}
         <div className="space-y-3 px-4">
           <SkeletonSectionHeader staggerDelay={0} />
-          <div className="flex gap-4 overflow-x-hidden">
+          <div className="stagger grid grid-cols-2 gap-4 px-4">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="w-36 shrink-0">
+              <div key={i}>
                 <SkeletonBase className="aspect-square w-full rounded-xl bg-edge" delay={100 + i * 100} />
                 <SkeletonBase className="mt-2 h-3 w-28 rounded bg-edge" delay={150 + i * 100} />
                 <SkeletonBase className="mt-1 h-3 w-20 rounded bg-edge" delay={200 + i * 100} />
@@ -43,52 +43,56 @@ function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrac
     return (
       <>
         {showHeader && <Header title="Albums" subtitle="Digital Frequency — Your albums" signalDot />}
-        <p className="px-4 pb-4 text-sm font-tech text-pulse/90 uppercase tracking-wider">storage not available</p>
+        <p className="px-4 text-sm font-tech text-pulse/90 uppercase tracking-wider">storage not available</p>
       </>
     )
   }
 
   if (selectedAlbum) {
     return (
-      <TrackListPage
-        title={selectedAlbum.name}
-        subtitle={selectedAlbum.artist}
-        tracks={selectedAlbum.tracks}
-        onTrackDeleted={onTrackDeleted}
-        onBack={() => setSelectedAlbumKey(null)}
-      />
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden" data-library-scroll="true">
+        <TrackListPage
+          title={selectedAlbum.name}
+          subtitle={selectedAlbum.artist}
+          tracks={selectedAlbum.tracks}
+          onTrackDeleted={onTrackDeleted}
+          onBack={() => setSelectedAlbumKey(null)}
+        />
+      </div>
     )
   }
 
   return (
     <>
       {showHeader ? <Header title="Albums" subtitle="Digital Frequency — Your albums" signalDot /> : (
-        <header className="px-5 pt-3 pb-4">
+        <header className="shrink-0 px-5 pt-3 pb-4">
           <h1 className="text-2xl font-bold tracking-tight text-bright">Albums</h1>
           <p className="mt-1 text-sm font-tech text-pulse/90 uppercase tracking-wider">Your albums</p>
         </header>
       )}
-      <div className="space-y-8 px-4 min-w-0 overflow-x-hidden">
-        {albums.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 pt-16">
-            <p className="text-lg font-tech text-bright uppercase tracking-wider">no albums yet</p>
-            <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
-              add music to your library to see albums here
-            </p>
-          </div>
-        ) : (
-          <div className="stagger grid grid-cols-2 gap-4 px-4">
-            {albums.map((album) => (
-              <AlbumCard
-                key={`${album.artist}|${album.name}`}
-                title={album.name}
-                artist={album.artist}
-                trackCount={album.trackCount}
-                onOpenPlayer={() => setSelectedAlbumKey(`${album.artist}|${album.name}`)}
-              />
-            ))}
-          </div>
-        )}
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden" data-library-scroll="true">
+        <div className="space-y-8 px-4 min-w-0 overflow-x-hidden">
+          {albums.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 pt-16">
+              <p className="text-lg font-tech text-bright uppercase tracking-wider">no albums yet</p>
+              <p className="text-center text-sm font-tech text-pulse/90 uppercase tracking-wider">
+                add music to your library to see albums here
+              </p>
+            </div>
+          ) : (
+            <div className="stagger grid grid-cols-2 gap-4 px-4">
+              {albums.map((album) => (
+                <AlbumCard
+                  key={`${album.artist}|${album.name}`}
+                  title={album.name}
+                  artist={album.artist}
+                  trackCount={album.trackCount}
+                  onOpenPlayer={() => setSelectedAlbumKey(`${album.artist}|${album.name}`)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </>
   )

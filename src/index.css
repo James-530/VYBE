@@ -40,62 +40,52 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Content clears the bottom nav (~64px) plus reserved space for the future mini-player (~64px) plus a gap */
+/* Content clears bottom nav (~64px) + safe area. MiniPlayer space is dynamic. */
 .pb-shell {
-  padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom));
 }
 
-/* Styled scrollbar for horizontal album rows - cool cyan accent */
-.scrollbar-cyan::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.scrollbar-cyan::-webkit-scrollbar-track {
-  background: var(--color-night);
-  border-radius: 4px;
-}
-
-.scrollbar-cyan::-webkit-scrollbar-thumb {
-  background: var(--color-pulse);
-  border-radius: 4px;
-  box-shadow: 0 0 8px rgba(62, 230, 255, 0.3);
-}
-
-.scrollbar-cyan::-webkit-scrollbar-thumb:hover {
-  background: var(--color-bright);
-  box-shadow: 0 0 12px rgba(62, 230, 255, 0.5);
-}
-
-.scrollbar-cyan {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-pulse) var(--color-night);
-}
-
-/* Global scrollbar styling — cool cyan accent across the entire app */
+/* Scrollbars stay hidden until the user scrolls, then disappear 1s after the
+   last scroll event. The gutter stays reserved so hiding does not reflow. */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-night);
+  background: transparent;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-pulse);
+  background: transparent;
   border-radius: 4px;
+}
+
+html.scrollbars-active::-webkit-scrollbar-track,
+html.scrollbars-active ::-webkit-scrollbar-track {
+  background: var(--color-night);
+}
+
+html.scrollbars-active::-webkit-scrollbar-thumb,
+html.scrollbars-active ::-webkit-scrollbar-thumb {
+  background: var(--color-pulse);
   box-shadow: 0 0 8px rgba(62, 230, 255, 0.3);
 }
 
-::-webkit-scrollbar-thumb:hover {
+html.scrollbars-active::-webkit-scrollbar-thumb:hover,
+html.scrollbars-active ::-webkit-scrollbar-thumb:hover {
   background: var(--color-bright);
   box-shadow: 0 0 12px rgba(62, 230, 255, 0.5);
 }
 
 * {
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+html.scrollbars-active,
+html.scrollbars-active * {
   scrollbar-color: var(--color-pulse) var(--color-night);
 }
 
