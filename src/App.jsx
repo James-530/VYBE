@@ -17,6 +17,7 @@ import { PlayerProvider, usePlayer } from "./lib/PlayerContext.jsx";
 import { PlaylistsProvider } from "./lib/usePlaylists.jsx";
 import { FavoritesProvider } from "./lib/useFavorites.jsx";
 import { SelectionProvider, useSelection } from "./lib/useSelection.jsx";
+import { enableScrollbarDrag } from "./lib/scrollbarDrag.js";
 
 const PAGES = {
   home: HomePage,
@@ -82,6 +83,9 @@ function AppShell() {
       root.classList.remove("scrollbars-active");
     };
   }, []);
+
+  // Touch-drag support for the custom scrollbars in Android WebView.
+  useEffect(() => enableScrollbarDrag(), []);
 
   const showToast = (message) => setToastMessage(message);
 
