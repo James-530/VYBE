@@ -89,6 +89,12 @@ html.scrollbars-active * {
   scrollbar-color: var(--color-pulse) var(--color-night);
 }
 
+/* Library Songs with the A-Z strip: keep the scroll-to-top button just left
+   of the letter strip, between it and the card menus. */
+html.fast-scroller-active .scroll-to-top-btn {
+  right: 3rem;
+}
+
 /* No tap highlight anywhere - Android WebView paints a grey overlay that
    can linger after the touch ends, on buttons and clickable divs alike. */
 * {

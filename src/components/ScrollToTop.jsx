@@ -104,6 +104,7 @@ export default function ScrollToTop() {
       onClick={scrollToTop}
       aria-label="Scroll to top"
       className={[
+        "scroll-to-top-btn",
         "fixed right-4 z-50",
         bottomOffset,
         "flex h-10 w-10 items-center justify-center rounded-full",

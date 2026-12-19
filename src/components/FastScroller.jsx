@@ -203,6 +203,14 @@ function FastScroller({ tracks, sortId, isActive, scrollContainerRef }) {
     }
   }, [scrollContainerRef, tracks, isActive, isTitleSort, isDragging, getSectionKey])
 
+  // Mark the page while the A-Z strip is visible so ScrollToTop can move to
+  // the left of the strip, toward the card menus.
+  useEffect(() => {
+    if (!isTitleSort) return
+    document.documentElement.classList.add('fast-scroller-active')
+    return () => document.documentElement.classList.remove('fast-scroller-active')
+  }, [isTitleSort])
+
   // Don't render if not title sort
   // isActive pauses scroll-position syncing, not visibility
   if (!isTitleSort) return null

@@ -663,6 +663,7 @@ function LibraryPage({ showToast }) {
           {/* Dedicated scroll container: only the song list scrolls */}
           <div className="relative flex-1 min-h-0">
             {/* Track list with ellipsis menu */}
+            {/* Title sort reserves a right column for the A-Z strip. */}
             <ul className={`pb-shell space-y-3 min-w-0 pt-3 overflow-y-auto h-full ${isTitleSort ? 'pr-10' : ''}`} ref={scrollContainerRef} data-library-scroll="true">
             {visibleTracks.map((track, index) => {
               const playingThis = queue[currentIndex]?.id === track.id
