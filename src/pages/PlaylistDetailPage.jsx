@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
+import SelectionToolbar from '../components/SelectionToolbar.jsx'
 import { SkeletonTrackList, SkeletonSectionHeader } from '../components/Skeleton.jsx'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 import { useFavoritesContext } from '../lib/useFavorites.jsx'
@@ -185,6 +186,10 @@ function PlaylistDetailPage({ playlistId, onBack, showToast }) {
     setTimeout(adjustPosition, 0)
   }, [openMenuTrackId])
 
+  const selectedTracks = tracks.filter((t) => selectedIds.has(t.id))
+  const allSelected = tracks.length > 0 && tracks.every((t) => selectedIds.has(t.id))
+  const allFavorited = selectedTracks.length > 0 && selectedTracks.every((t) => isFavorite(t.id))
+
   if (!loaded || loadingTracks) {
     return (
       <>
@@ -366,76 +371,50 @@ function PlaylistDetailPage({ playlistId, onBack, showToast }) {
               </div>
             )
           })}
-
-          {/* Selection Toolbar */}
-          {isSelectionMode && selectedIds.size > 0 && (
-            <div className="fixed bottom-0 left-0 right-0 z-50 px-3 pb-3 pt-2 bg-gradient-to-t from-panel2/95 to-transparent backdrop-blur-sm border-t border-edge">
-              <div className="flex flex-wrap items-center justify-between gap-2 max-w-screen-md mx-auto min-w-0">
-                <span className="text-sm font-tech text-pulse/90 uppercase tracking-wider px-2 truncate">
-                  {selectedIds.size} selected
-                </span>
-                <div className="flex flex-wrap gap-2 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => selectAll(tracks.map(t => t.id))}
-                    className="rounded-lg bg-glow px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-night"
-                  >
-                    select all
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const selectedTracks = tracks.filter(t => selectedIds.has(t.id))
-                      if (selectedTracks.length > 0) {
-                        playTracks(selectedTracks, 0)
-                        clearSelection()
-                      }
-                    }}
-                    className="rounded-lg bg-panel px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-bright hover:bg-edge"
-                  >
-                    play
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const selectedTracks = tracks.filter(t => selectedIds.has(t.id))
-                      if (selectedTracks.length > 0) {
-                        // If any selected track is not favorited, favorite all; otherwise unfavorite all
-                        const anyUnfavorited = selectedTracks.some(t => !isFavorite(t.id))
-                        bulkSetFavorite(selectedTracks, anyUnfavorited)
-                        showToast(`${selectedTracks.length} ${anyUnfavorited ? 'added to' : 'removed from'} favorites`)
-                      }
-                    }}
-                    className="rounded-lg bg-panel px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-bright hover:bg-edge flex items-center gap-1"
-                  >
-                    {selectedIds.size > 0 && tracks.filter(t => selectedIds.has(t.id)).every(t => isFavorite(t.id)) ? (
-                      <HeartFilledIcon className="h-4 w-4" />
-                    ) : (
-                      <HeartIcon className="h-4 w-4" />
-                    )}
-                    <span>
-                      {selectedIds.size > 0 && tracks.filter(t => selectedIds.has(t.id)).every(t => isFavorite(t.id)) ? 'unfavorite' : 'favorite'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowBulkRemoveConfirm(true)}
-                    className="rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-red-400 hover:bg-red-500/30"
-                  >
-                    remove
-                  </button>
-                  <button
-                    type="button"
-                    onClick={clearSelection}
-                    className="rounded-lg bg-edge/30 px-3 py-1.5 text-xs font-tech uppercase tracking-wider text-pulse/70"
-                  >
-                    cancel
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
+      )}
+
+      {/* Selection Toolbar */}
+      {isSelectionMode && (
+        <SelectionToolbar
+          selectedCount={selectedIds.size}
+          allSelected={allSelected}
+          onSelectAll={() => selectAll(allSelected ? [] : tracks.map((t) => t.id))}
+          onCancel={exitSelectionMode}
+          actions={[
+            {
+              id: 'play',
+              label: 'Play',
+              icon: 'play',
+              tone: 'primary',
+              onClick: () => {
+                if (selectedTracks.length > 0) {
+                  playTracks(selectedTracks, 0)
+                  clearSelection()
+                }
+              },
+            },
+            {
+              id: 'favorite',
+              label: allFavorited ? 'Unfavorite' : 'Favorite',
+              icon: allFavorited ? 'heart-filled' : 'heart',
+              onClick: () => {
+                if (selectedTracks.length > 0) {
+                  const anyUnfavorited = selectedTracks.some((t) => !isFavorite(t.id))
+                  bulkSetFavorite(selectedTracks, anyUnfavorited)
+                  showToast(`${selectedTracks.length} ${anyUnfavorited ? 'added to' : 'removed from'} favorites`)
+                }
+              },
+            },
+            {
+              id: 'remove',
+              label: 'Remove',
+              icon: 'trash',
+              tone: 'danger',
+              onClick: () => setShowBulkRemoveConfirm(true),
+            },
+          ]}
+        />
       )}
 
       {openMenuTrackId !== null && (

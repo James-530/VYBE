@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Header from '../components/Header.jsx'
 import FastScroller from '../components/FastScroller.jsx'
+import SelectionToolbar from '../components/SelectionToolbar.jsx'
 import { SkeletonTrackList, SkeletonBase, SkeletonSectionHeader, SkeletonHeader } from '../components/Skeleton.jsx'
 import ArtistListPage from './ArtistListPage.jsx'
 import AlbumListPage from './AlbumListPage.jsx'
@@ -336,6 +337,13 @@ function LibraryPage({ showToast }) {
 
   const visibleTracks = sortTracks(filterTracks(tracks, searchQuery), sortId)
 
+  const songsAllSelected = visibleTracks.length > 0 && visibleTracks.every((t) => selectedIds.has(t.id))
+  const favoritesAllSelected = favoriteTracks.length > 0 && favoriteTracks.every((t) => selectedIds.has(t.id))
+  const selectedSongs = visibleTracks.filter((t) => selectedIds.has(t.id))
+  const selectedFavorites = favoriteTracks.filter((t) => selectedIds.has(t.id))
+  const songsAllFavorited = selectedSongs.length > 0 && selectedSongs.every((t) => isFavorite(t.id))
+  const favoritesAllFavorited = selectedFavorites.length > 0 && selectedFavorites.every((t) => isFavorite(t.id))
+
   const renderTabSkeleton = () => {
     return (
       <div className="px-4">
@@ -584,74 +592,47 @@ function LibraryPage({ showToast }) {
             )}
           </div>
 
-          {/* Selection toolbar - fixed bar at screen bottom, same as playlist page */}
+          {/* Selection toolbar */}
           {isSelectionMode && (
-            <div className="fixed bottom-0 left-0 right-0 z-50 px-3 pb-3 pt-2 bg-gradient-to-t from-panel2/95 to-transparent backdrop-blur-sm border-t border-edge">
-              <div className="flex flex-wrap items-center justify-between gap-2 max-w-screen-md mx-auto min-w-0">
-              <div className="flex flex-wrap items-center gap-3 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => selectAll(visibleTracks.map(t => t.id))}
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-glow bg-glow/10 rounded-lg hover:bg-glow/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
-                >
-                  <CheckboxIcon selected={selectedCount === visibleTracks.length && selectedCount > 0} />
-                  <span>Select All</span>
-                </button>
-                <span className="text-sm font-tech text-bright min-w-0 truncate">
-                  {selectedCount} selected
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTracksToAdd(visibleTracks.filter((t) => selectedIds.has(t.id)))
+            <SelectionToolbar
+              selectedCount={selectedCount}
+              allSelected={songsAllSelected}
+              onSelectAll={() => selectAll(songsAllSelected ? [] : visibleTracks.map((t) => t.id))}
+              onCancel={exitSelectionMode}
+              actions={[
+                {
+                  id: 'add',
+                  label: 'Add to Playlist',
+                  icon: 'add',
+                  tone: 'primary',
+                  onClick: () => {
+                    setTracksToAdd(selectedSongs)
                     setShowPlaylistPicker(true)
-                  }}
-                  disabled={!playlists.length}
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-glow bg-glow/10 rounded-lg hover:bg-glow/20 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
-                  </svg>
-                  <span>Add to Playlist</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const selectedTracks = visibleTracks.filter((t) => selectedIds.has(t.id))
-                    if (selectedTracks.length > 0) {
-                      const anyUnfavorited = selectedTracks.some(t => !isFavorite(t.id))
-                      bulkSetFavorite(selectedTracks, anyUnfavorited)
-                      showToast(`${selectedTracks.length} ${anyUnfavorited ? 'added to' : 'removed from'} favorites`)
+                  },
+                  disabled: !playlists.length,
+                  disabledReason: 'Create a playlist first',
+                },
+                {
+                  id: 'favorite',
+                  label: songsAllFavorited ? 'Unfavorite' : 'Favorite',
+                  icon: songsAllFavorited ? 'heart-filled' : 'heart',
+                  onClick: () => {
+                    if (selectedSongs.length > 0) {
+                      const anyUnfavorited = selectedSongs.some((t) => !isFavorite(t.id))
+                      bulkSetFavorite(selectedSongs, anyUnfavorited)
+                      showToast(`${selectedSongs.length} ${anyUnfavorited ? 'added to' : 'removed from'} favorites`)
                     }
-                  }}
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-glow bg-glow/10 rounded-lg hover:bg-glow/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
-                >
-                  {selectedIds.size > 0 && visibleTracks.filter((t) => selectedIds.has(t.id)).every(t => isFavorite(t.id)) ? <HeartFilledIcon className="text-glow" /> : <HeartIcon />}
-                  <span>{selectedIds.size > 0 && visibleTracks.filter((t) => selectedIds.has(t.id)).every(t => isFavorite(t.id)) ? 'Unfavorite' : 'Favorite'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowBulkDeleteConfirm(true)}
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-red-400 bg-red-500/10 rounded-lg hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 uppercase tracking-wider"
-                >
-                  <TrashIcon />
-                  <span>Delete</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={exitSelectionMode}
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-mute bg-edge/30 rounded-lg hover:bg-edge/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                  <span>Cancel</span>
-                </button>
-              </div>
-              </div>
-            </div>
+                  },
+                },
+                {
+                  id: 'delete',
+                  label: 'Delete',
+                  icon: 'trash',
+                  tone: 'danger',
+                  onClick: () => setShowBulkDeleteConfirm(true),
+                },
+              ]}
+            />
           )}
 
           {visibleTracks.length === 0 && (
@@ -893,74 +874,47 @@ function LibraryPage({ showToast }) {
                 </button>
               )}
 
-              {/* Selection toolbar - fixed bar at screen bottom, same as songs tab */}
+              {/* Selection toolbar */}
               {isSelectionMode && (
-                <div className="fixed bottom-0 left-0 right-0 z-50 px-3 pb-3 pt-2 bg-gradient-to-t from-panel2/95 to-transparent backdrop-blur-sm border-t border-edge">
-                  <div className="flex flex-wrap items-center justify-between gap-2 max-w-screen-md mx-auto min-w-0">
-                  <div className="flex flex-wrap items-center gap-3 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => selectAll(favoriteTracks.map(t => t.id))}
-                      className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-glow bg-glow/10 rounded-lg hover:bg-glow/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
-                    >
-                      <CheckboxIcon selected={selectedCount === favoriteTracks.length && selectedCount > 0} />
-                      <span>Select All</span>
-                    </button>
-                    <span className="text-sm font-tech text-bright min-w-0 truncate">
-                      {selectedCount} selected
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTracksToAdd(favoriteTracks.filter((t) => selectedIds.has(t.id)))
+                <SelectionToolbar
+                  selectedCount={selectedCount}
+                  allSelected={favoritesAllSelected}
+                  onSelectAll={() => selectAll(favoritesAllSelected ? [] : favoriteTracks.map((t) => t.id))}
+                  onCancel={exitSelectionMode}
+                  actions={[
+                    {
+                      id: 'add',
+                      label: 'Add to Playlist',
+                      icon: 'add',
+                      tone: 'primary',
+                      onClick: () => {
+                        setTracksToAdd(selectedFavorites)
                         setShowPlaylistPicker(true)
-                      }}
-                      disabled={!playlists.length}
-                      className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-glow bg-glow/10 rounded-lg hover:bg-glow/20 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
-                      </svg>
-                      <span>Add to Playlist</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const selectedTracks = favoriteTracks.filter((t) => selectedIds.has(t.id))
-                        if (selectedTracks.length > 0) {
-                          const anyUnfavorited = selectedTracks.some(t => !isFavorite(t.id))
-                          bulkSetFavorite(selectedTracks, anyUnfavorited)
-                          showToast(`${selectedTracks.length} ${anyUnfavorited ? 'added to' : 'removed from'} favorites`)
+                      },
+                      disabled: !playlists.length,
+                      disabledReason: 'Create a playlist first',
+                    },
+                    {
+                      id: 'favorite',
+                      label: favoritesAllFavorited ? 'Unfavorite' : 'Favorite',
+                      icon: favoritesAllFavorited ? 'heart-filled' : 'heart',
+                      onClick: () => {
+                        if (selectedFavorites.length > 0) {
+                          const anyUnfavorited = selectedFavorites.some((t) => !isFavorite(t.id))
+                          bulkSetFavorite(selectedFavorites, anyUnfavorited)
+                          showToast(`${selectedFavorites.length} ${anyUnfavorited ? 'added to' : 'removed from'} favorites`)
                         }
-                      }}
-                      className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-glow bg-glow/10 rounded-lg hover:bg-glow/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
-                    >
-                      {selectedIds.size > 0 && favoriteTracks.filter((t) => selectedIds.has(t.id)).every(t => isFavorite(t.id)) ? <HeartFilledIcon className="text-glow" /> : <HeartIcon />}
-                      <span>{selectedIds.size > 0 && favoriteTracks.filter((t) => selectedIds.has(t.id)).every(t => isFavorite(t.id)) ? 'Unfavorite' : 'Favorite'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowBulkDeleteConfirm(true)}
-                      className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-red-400 bg-red-500/10 rounded-lg hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 uppercase tracking-wider"
-                    >
-                      <TrashIcon />
-                      <span>Delete</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={exitSelectionMode}
-                      className="flex items-center gap-2 px-3 py-2 text-sm font-tech text-mute bg-edge/30 rounded-lg hover:bg-edge/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow uppercase tracking-wider"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 flex-none" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                      <span>Cancel</span>
-                    </button>
-                  </div>
-                  </div>
-                </div>
+                      },
+                    },
+                    {
+                      id: 'delete',
+                      label: 'Delete',
+                      icon: 'trash',
+                      tone: 'danger',
+                      onClick: () => setShowBulkDeleteConfirm(true),
+                    },
+                  ]}
+                />
               )}
 
               <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden" data-library-scroll="true">
