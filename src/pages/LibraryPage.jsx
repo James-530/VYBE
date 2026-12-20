@@ -12,7 +12,7 @@ import { discoverAudioFiles, openAppSettings } from '../plugins/AudioPicker.js'
 import { usePlaylistsContext } from '../lib/usePlaylists.jsx'
 import { useFavoritesContext } from '../lib/useFavorites.jsx'
 import { useSelection } from '../lib/useSelection.jsx'
-import { SORT_OPTIONS, sortTracks, filterTracks } from '../lib/library.js'
+import { SORT_OPTIONS, sortTracks, filterTracks, getArtists, getAlbums } from '../lib/library.js'
 
 // Three-dot ellipsis icon (filled)
 const EllipsisIcon = () => (
@@ -64,6 +64,8 @@ const HeartFilledIcon = ({ className }) => (
 
 function LibraryPage({ showToast }) {
   const [activeTab, setActiveTab] = useState('songs')
+  const [selectedArtistName, setSelectedArtistName] = useState(null)
+  const [selectedAlbumKey, setSelectedAlbumKey] = useState(null)
   const [tracks, setTracks] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [tabLoading, setTabLoading] = useState(false)
@@ -106,6 +108,8 @@ function LibraryPage({ showToast }) {
     if (tab === activeTab) return
     // Leave selection mode when switching to another tab
     exitSelectionMode()
+    setSelectedArtistName(null)
+    setSelectedAlbumKey(null)
     setActiveTab(tab)
     setTabLoading(true)
     window.setTimeout(() => setTabLoading(false), 300)
@@ -333,6 +337,27 @@ function LibraryPage({ showToast }) {
 
   const hasTracks = tracks.length > 0
 
+  const selectedArtist = activeTab === 'artists' && selectedArtistName
+    ? getArtists(tracks).find((artist) => artist.name === selectedArtistName)
+    : null
+  const selectedAlbum = activeTab === 'albums' && selectedAlbumKey
+    ? getAlbums(tracks).find((album) => `${album.artist}|${album.name}` === selectedAlbumKey)
+    : null
+  const detailHeader = selectedArtist
+    ? {
+        title: selectedArtist.name,
+        subtitle: `${selectedArtist.trackCount} ${selectedArtist.trackCount === 1 ? 'track' : 'tracks'}`,
+      }
+    : selectedAlbum
+      ? { title: selectedAlbum.name, subtitle: selectedAlbum.artist }
+      : null
+
+  const closeDetail = () => {
+    setSelectedArtistName(null)
+    setSelectedAlbumKey(null)
+    exitSelectionMode()
+  }
+
   const favoriteTracks = tracks.filter((t) => favoriteIds.has(t.id))
 
   const visibleTracks = sortTracks(filterTracks(tracks, searchQuery), sortId)
@@ -418,7 +443,12 @@ function LibraryPage({ showToast }) {
     const isTitleSort = sortId === 'title-asc' || sortId === 'title-desc'
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <Header title="Library" subtitle="Digital Frequency — Everything on your device" signalDot />
+        <Header
+          title={detailHeader ? detailHeader.title : "Library"}
+          subtitle={detailHeader ? detailHeader.subtitle : "Digital Frequency — Everything on your device"}
+          signalDot
+          onBack={detailHeader ? closeDetail : undefined}
+        />
 
         {/* Sub-tab navigation */}
         <div className="flex px-4 gap-1 border-b border-edge/30">
@@ -1078,13 +1108,29 @@ function LibraryPage({ showToast }) {
 
       {activeTab === 'artists' && (
         <div className={`mt-4 min-w-0 flex-1 min-h-0 flex flex-col ${isMiniPlayerVisible ? 'mb-4' : ''}`}>
-          <ArtistListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} onTrackDeleted={handleTrackDeleted} />
+          <ArtistListPage
+            tracks={tracks}
+            loaded={loaded}
+            storageError={storageError}
+            showHeader={false}
+            onTrackDeleted={handleTrackDeleted}
+            selectedArtistName={selectedArtistName}
+            onSelectArtist={setSelectedArtistName}
+          />
         </div>
       )}
 
       {activeTab === 'albums' && (
         <div className={`mt-4 min-w-0 flex-1 min-h-0 flex flex-col ${isMiniPlayerVisible ? 'mb-4' : ''}`}>
-          <AlbumListPage tracks={tracks} loaded={loaded} storageError={storageError} showHeader={false} onTrackDeleted={handleTrackDeleted} />
+          <AlbumListPage
+            tracks={tracks}
+            loaded={loaded}
+            storageError={storageError}
+            showHeader={false}
+            onTrackDeleted={handleTrackDeleted}
+            selectedAlbumKey={selectedAlbumKey}
+            onSelectAlbum={setSelectedAlbumKey}
+          />
         </div>
       )}
 

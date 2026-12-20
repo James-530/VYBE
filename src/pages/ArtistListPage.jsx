@@ -1,12 +1,10 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import Header from '../components/Header.jsx'
 import TrackListPage from './TrackListPage.jsx'
 import { SkeletonBase } from '../components/Skeleton.jsx'
 import { getArtists } from '../lib/library.js'
 
-function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTrackDeleted }) {
-  const [selectedArtistName, setSelectedArtistName] = useState(null)
-
+function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTrackDeleted, selectedArtistName, onSelectArtist }) {
   // Compute artists from tracks - using useMemo avoids the set-state-in-effect lint error
   const artists = useMemo(() => {
     if (!tracks) return []
@@ -52,11 +50,9 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTra
     return (
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden" data-library-scroll="true">
         <TrackListPage
-          title={selectedArtist.name}
-          subtitle={`${selectedArtist.trackCount} ${selectedArtist.trackCount === 1 ? 'track' : 'tracks'}`}
           tracks={selectedArtist.tracks}
           onTrackDeleted={onTrackDeleted}
-          onBack={() => setSelectedArtistName(null)}
+          onBack={() => onSelectArtist(null)}
         />
       </div>
     )
@@ -85,7 +81,7 @@ function ArtistListPage({ tracks, loaded, storageError, showHeader = true, onTra
                 <li key={artist.name} className="flex w-full items-center gap-3 rounded-xl bg-panel2 px-4 py-3 min-w-0 overflow-x-hidden">
                   <button
                     type="button"
-                    onClick={() => setSelectedArtistName(artist.name)}
+                    onClick={() => onSelectArtist(artist.name)}
                     className="flex-1 flex items-center gap-3 text-left min-w-0"
                   >
                     <div className="relative flex-none h-12 w-12 shrink-0 rounded-lg bg-gradient-to-br from-panel2 to-edge overflow-hidden">

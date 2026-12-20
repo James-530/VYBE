@@ -1,13 +1,11 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import Header from '../components/Header.jsx'
 import AlbumCard from '../components/AlbumCard.jsx'
 import TrackListPage from './TrackListPage.jsx'
 import { SkeletonBase, SkeletonSectionHeader } from '../components/Skeleton.jsx'
 import { getAlbums } from '../lib/library.js'
 
-function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrackDeleted }) {
-  const [selectedAlbumKey, setSelectedAlbumKey] = useState(null)
-
+function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrackDeleted, selectedAlbumKey, onSelectAlbum }) {
   // Compute albums from tracks - using useMemo avoids the set-state-in-effect lint error
   const albums = useMemo(() => {
     if (!tracks) return []
@@ -52,11 +50,9 @@ function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrac
     return (
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden" data-library-scroll="true">
         <TrackListPage
-          title={selectedAlbum.name}
-          subtitle={selectedAlbum.artist}
           tracks={selectedAlbum.tracks}
           onTrackDeleted={onTrackDeleted}
-          onBack={() => setSelectedAlbumKey(null)}
+          onBack={() => onSelectAlbum(null)}
         />
       </div>
     )
@@ -87,7 +83,7 @@ function AlbumListPage({ tracks, loaded, storageError, showHeader = true, onTrac
                   title={album.name}
                   artist={album.artist}
                   trackCount={album.trackCount}
-                  onOpenPlayer={() => setSelectedAlbumKey(`${album.artist}|${album.name}`)}
+                  onOpenPlayer={() => onSelectAlbum(`${album.artist}|${album.name}`)}
                 />
               ))}
             </div>

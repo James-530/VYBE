@@ -248,21 +248,8 @@ function StorageSettingsPage({ onBack, showToast }) {
         title="Storage"
         subtitle="Digital Frequency — Library management"
         signalDot
+        onBack={onBack}
       />
-
-      {/* Back button */}
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="fixed top-4 left-4 z-10 rounded-full bg-edge/50 p-2 text-bright shadow-lg"
-          aria-label="Back"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
-      )}
 
       <div className="stagger space-y-3 px-5">
         {/* Storage Summary */}

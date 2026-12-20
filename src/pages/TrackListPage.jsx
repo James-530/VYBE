@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { SkeletonBase, SkeletonButton, SkeletonTrackList } from '../components/Skeleton.jsx'
+import { SkeletonButton, SkeletonTrackList } from '../components/Skeleton.jsx'
 import SelectionToolbar from '../components/SelectionToolbar.jsx'
 import { formatDuration } from '../lib/metadata.js'
 import { usePlayer } from '../lib/PlayerContext.jsx'
@@ -49,7 +49,7 @@ const EllipsisIcon = () => (
   </svg>
 )
 
-function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted, showToast }) {
+function TrackListPage({ tracks, onBack, onTrackDeleted, showToast }) {
   const [ready, setReady] = useState(false)
   const [openMenuTrackId, setOpenMenuTrackId] = useState(null)
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 })
@@ -178,10 +178,6 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted, showTo
   if (!ready) {
     return (
       <div className="px-3 pt-4">
-        <div className="mb-3">
-          <SkeletonBase className="h-6 w-2/3 rounded bg-edge" delay={0} />
-          <SkeletonBase className="mt-2 h-4 w-1/3 rounded bg-edge" delay={50} />
-        </div>
         <SkeletonButton staggerDelay={100} />
         <SkeletonTrackList count={5} staggerBase={150} />
       </div>
@@ -190,24 +186,6 @@ function TrackListPage({ title, subtitle, tracks, onBack, onTrackDeleted, showTo
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onBack}
-        className="fixed top-4 left-4 z-10 rounded-full bg-edge/50 p-2 text-bright shadow-lg"
-        aria-label="Back"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
-        </svg>
-      </button>
-
-      <div className="mb-3 px-3">
-        <h1 className="text-xl font-semibold text-bright">{title}</h1>
-        <p className="text-sm font-tech text-pulse/90 uppercase tracking-wider">
-          {subtitle} · {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
-        </p>
-      </div>
-
       {/* Play all button */}
       <button
         type="button"

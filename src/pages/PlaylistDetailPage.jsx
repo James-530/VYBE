@@ -193,17 +193,7 @@ function PlaylistDetailPage({ playlistId, onBack, showToast }) {
   if (!loaded || loadingTracks) {
     return (
       <>
-        <Header title="Playlist" subtitle="Digital Frequency" signalDot />
-        <button
-          type="button"
-          onClick={onBack}
-          className="fixed top-4 left-4 z-10 rounded-full bg-edge/50 p-2 text-bright shadow-lg"
-          aria-label="Back"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
+        <Header title="Playlist" subtitle="Digital Frequency" signalDot onBack={onBack} />
         <div className="pt-16 px-4">
           <SkeletonSectionHeader staggerDelay={0} />
           <SkeletonTrackList count={5} staggerBase={100} />
@@ -216,17 +206,7 @@ function PlaylistDetailPage({ playlistId, onBack, showToast }) {
   if (!playlist) {
     return (
       <>
-        <Header title="Playlist" />
-        <button
-          type="button"
-          onClick={onBack}
-          className="fixed top-4 left-4 z-10 rounded-full bg-edge/50 p-2 text-bright shadow-lg"
-          aria-label="Back"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
+        <Header title="Playlist" onBack={onBack} />
         <div className="flex flex-col items-center gap-4 pt-8">
           <p className="text-lg font-tech text-bright uppercase tracking-wider">playlist not found</p>
           <button
@@ -243,23 +223,11 @@ function PlaylistDetailPage({ playlistId, onBack, showToast }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onBack}
-        className="fixed top-4 left-4 z-10 rounded-full bg-edge/50 p-2 text-bright shadow-lg"
-        aria-label="Back"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" />
-        </svg>
-      </button>
-
-      <div className="mt-4 mb-3 px-3">
-        <h1 className="text-xl font-semibold text-bright">{playlist.name}</h1>
-        <p className="text-sm font-tech text-pulse/90 uppercase tracking-wider">
-          {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
-        </p>
-      </div>
+      <Header
+        title={playlist.name}
+        subtitle={`${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'}`}
+        onBack={onBack}
+      />
 
       {/* Play button */}
       {!isSelectionMode && (

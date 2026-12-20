@@ -41,7 +41,7 @@ function NowPlayingPage({ onBack, showToast }) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-full p-2 text-bright hover:bg-edge focus-visible:ring-2 focus-visible:ring-glow"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-bright hover:bg-edge focus-visible:ring-2 focus-visible:ring-glow"
           aria-label="Back"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
